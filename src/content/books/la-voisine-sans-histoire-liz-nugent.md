@@ -22,6 +22,11 @@ status: reading
 adaptation: false
 autoEdited: false
 featured: false
+reading:
+  inOwnerLibrary: true
+  progress: 51
+  currentPage: 160
+  dateDebut: '2026-12-28'
 demo: false
 ---
 
