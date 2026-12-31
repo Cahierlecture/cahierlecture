@@ -1,0 +1,35 @@
+---
+import type { AuthorEntry, BookEntry, ReviewEntry } from '../utils/content';
+import { authorUrl, bookUrl, reviewTitle, reviewUrl } from '../utils/content';
+import { formatDate } from '../utils/dates';
+import { excerpt } from '../utils/text';
+import Rating from './Rating.astro';
+
+interface Props {
+  review: ReviewEntry;
+  book?: BookEntry;
+  author?: AuthorEntry;
+}
+
+const { review, book, author } = Astro.props;
+const title = reviewTitle(review, book);
+---
+<article class="card review-card" itemscope itemtype="https://schema.org/Review">
+  <div class="review-card-heading">
+    <p class="eyebrow">Avis de lecture</p>
+    <h3 itemprop="name"><a href={reviewUrl(review.data.slug)} itemprop="url">{title}</a></h3>
+  </div>
+  {book && (
+    <p class="review-book">
+      Livre : <a href={bookUrl(book.data.slug)} itemprop="itemReviewed">{book.data.title}</a>
+      {author && <> — <a href={authorUrl(author.data.slug)}>{author.data.name}</a></>}
+    </p>
+  )}
+  <Rating rating={review.data.rating} />
+  <p>{excerpt(review.body)}</p>
+  <div class="review-meta">
+    {review.data.publishedAt && <span>Publié le <time datetime={review.data.publishedAt}>{formatDate(review.data.publishedAt)}</time></span>}
+    {!review.data.publishedAt && review.data.readAt && <span>Lu le <time datetime={review.data.readAt}>{formatDate(review.data.readAt)}</time></span>}
+    <a class="text-link" href={reviewUrl(review.data.slug)}>Lire l’avis complet</a>
+  </div>
+</article>

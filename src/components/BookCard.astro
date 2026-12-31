@@ -1,0 +1,26 @@
+---
+import type { AuthorEntry, BookEntry, ReviewEntry } from '../utils/content';
+import { authorUrl, bookUrl, reviewUrl } from '../utils/content';
+import Cover from './Cover.astro';
+import Rating from './Rating.astro';
+
+interface Props {
+  book: BookEntry;
+  author?: AuthorEntry;
+  review?: ReviewEntry;
+  loading?: 'eager' | 'lazy';
+}
+
+const { book, author, review, loading = 'lazy' } = Astro.props;
+---
+<article class="bookcard book-card" itemscope itemtype="https://schema.org/Book">
+  <a class="cover-link" href={bookUrl(book.data.slug)} tabindex="-1" aria-hidden="true">
+    <Cover book={book} loading={loading} />
+  </a>
+  <div class="book-card-body">
+    <h3 itemprop="name"><a href={bookUrl(book.data.slug)}>{book.data.title}</a></h3>
+    {author && <p class="book-author" itemprop="author"><a href={authorUrl(author.data.slug)}>{author.data.name}</a></p>}
+    {review?.data.rating !== undefined && <Rating rating={review.data.rating} />}
+    {review && <p class="book-review-link"><a href={reviewUrl(review.data.slug)}>Lire mon avis →</a></p>}
+  </div>
+</article>

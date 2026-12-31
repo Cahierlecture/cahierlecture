@@ -1,0 +1,112 @@
+---
+import type { BookEntry } from '../../utils/content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Cover from '../../components/Cover.astro';
+import ShareButton from '../../components/ShareButton.astro';
+import EditorialNote from '../../components/EditorialNote.astro';
+import SocialShare from '../../components/SocialShare.astro';
+import VisitorShare from '../../components/VisitorShare.astro';
+import SimilarBooks from '../../components/SimilarBooks.astro';
+import BookReadingPanel from '../../components/BookReadingPanel.astro';
+import { getContentMaps } from '../../utils/collections';
+import { authorUrl, bookUrl, reviewUrl, publisherSlug, publisherUrl } from '../../utils/content';
+import { formatDate } from '../../utils/dates';
+import { excerpt } from '../../utils/text';
+import { siteConfig } from '../../site';
+import { bookBadgePath, bookSocialPath } from '../../utils/social-paths';
+import { getEvolvingBookData } from '../../utils/evolving-library-data';
+import { sagaForBook } from '../../utils/reading-selectors';
+
+interface Props { book: BookEntry }
+export async function getStaticPaths() {
+  const { books } = await getContentMaps();
+  return books.map((book) => ({ params: { slug: book.data.slug }, props: { book } }));
+}
+
+const { book } = Astro.props;
+const { books, authorsById, reviewsByBookId } = await getContentMaps();
+const author = authorsById.get(book.data.authorId);
+const reviews = reviewsByBookId.get(book.data.id) ?? [];
+const primaryReview = reviews[0];
+const description = excerpt(book.data.summary || primaryReview?.body, 180) || siteConfig.description;
+const canonical = new URL(bookUrl(book.data.slug), Astro.site ?? Astro.url.origin).href;
+const socialImage = book.data.ogImage ?? book.data.cover;
+const socialImageIsOg = Boolean(book.data.ogImage);
+
+// Une seule fiche riche remplace l’ancien détail, tout en conservant les slots
+// Cover/Share/SocialShare/EditorialNote et la grille de livres proches ci-dessous.
+const evolvingBook = getEvolvingBookData(book, authorsById);
+const evolvingById = new Map(books.map((candidate) => [
+  candidate.data.id,
+  getEvolvingBookData(candidate, authorsById),
+]));
+const sagaName = sagaForBook(evolvingBook)?.name;
+const sagaBooks = sagaName
+  ? [...evolvingById.values()].filter((candidate) => sagaForBook(candidate)?.name === sagaName)
+  : [];
+---
+<BaseLayout
+  title={book.data.title}
+  description={description}
+  image={socialImage}
+  imageWidth={socialImageIsOg ? 1200 : 600}
+  imageHeight={socialImageIsOg ? 630 : 900}
+  type="book"
+>
+  {book.data.demo && (book.data.publisher || book.data.saga) && (
+    <p class="demo-inline">Maison, ambiance et saga sont des métadonnées fictives de démonstration dans ce prototype.</p>
+  )}
+  <BookReadingPanel
+    book={evolvingBook}
+    sagaBooks={sagaBooks}
+    relatedBooks={[]}
+    reviews={reviews}
+    authorHref={author ? authorUrl(author.data.slug) : undefined}
+    publisherHref={book.data.publisher ? publisherUrl(publisherSlug(book.data.publisher)) : undefined}
+  >
+    <Cover slot="cover" book={book} loading="eager" sizes="(max-width: 760px) 65vw, 280px" />
+    <div slot="actions">
+      <ShareButton url={canonical} title={`${book.data.title}${author ? ` — ${author.data.name}` : ''}`} />
+      {(reviews.length > 0 || book.data.recommendationBadge || book.data.autoEdited) && (
+        <SocialShare
+          squareUrl={bookSocialPath(book.data.slug, 'square')}
+          storyUrl={bookSocialPath(book.data.slug, 'story')}
+          badgeUrl={book.data.recommendationBadge ? bookBadgePath(book.data.slug) : undefined}
+          demo={book.data.demo}
+        />
+      )}
+      {primaryReview && (
+        <a class="button btn btn-primary" href={reviewUrl(primaryReview.data.slug)}>
+          Lire mon avis{primaryReview.data.publishedAt || primaryReview.data.readAt ? ` du ${formatDate(primaryReview.data.publishedAt ?? primaryReview.data.readAt)}` : ''}
+        </a>
+      )}
+    </div>
+    {book.data.autoEdited && (
+      <EditorialNote
+        slot="editorial"
+        note={book.data.authorNote}
+        title="Pourquoi j’ai écrit ce livre — le mot de l’auteur·rice"
+      />
+    )}
+  </BookReadingPanel>
+  {book.data.reading?.anecdote && (
+    <section class="section book-anecdote" aria-labelledby="anecdote-title">
+      <h2 id="anecdote-title" class="handwritten" style="font-size:28px;">💭 La petite histoire de ce livre</h2>
+      <div class="card" style="padding:20px 24px; background:var(--cream-2); border-left:4px solid var(--gold);">
+        <p style="white-space:pre-line; line-height:1.7; color:var(--ink); margin:0;">{book.data.reading.anecdote}</p>
+      </div>
+    </section>
+  )}
+  <VisitorShare
+    url={canonical}
+    title={`${book.data.title}${author ? ` — ${author.data.name}` : ''} | Mon cahier lecture`}
+    description={description}
+  />
+  <SimilarBooks
+    book={book}
+    evolvingBook={evolvingBook}
+    allBooks={books}
+    evolvingById={evolvingById}
+    authorsById={authorsById}
+  />
+</BaseLayout>

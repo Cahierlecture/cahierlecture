@@ -1,0 +1,311 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BookCard from '../components/BookCard.astro';
+import DiscoverRecommendations from '../components/DiscoverRecommendations.astro';
+import DuoPanel from '../components/DuoPanel.astro';
+import IndiePanel from '../components/IndiePanel.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { getContentMaps } from '../utils/collections';
+import { getEvolvingLibraryData } from '../utils/evolving-library-data';
+import { selectDuoBooks, selectIndieBook } from '../utils/editorial';
+import { siteConfig } from '../site';
+
+const { books, reviews, authorsById } = await getContentMaps();
+const evolvingLibrary = getEvolvingLibraryData({ books, reviews, authorsById }, 'discover-recommendations', 'read');
+const autoEditedBooks = books.filter((book) => book.data.autoEdited);
+const duoBooks = selectDuoBooks(books);
+const indieBook = selectIndieBook(books);
+const editorial = siteConfig.editorial;
+---
+<BaseLayout title="Découvrir & rechercher" description="Des livres choisis selon tes affinités, les sélections thématiques, les livres auto-édités et un moteur de recherche dans tout le cahier.">
+  <PageHeader
+    eyebrow="L’inspiration"
+    title="Découvrir & rechercher"
+    description="Des livres choisis pour toi, des sélections thématiques — et un moteur de recherche pour explorer tout le cahier."
+  />
+
+  <nav class="shelf-tabs discovery-shortcuts" aria-label="Accès rapides">
+    <a class="pill" href="#recherche">🔍 Rechercher</a>
+    <a class="pill" href="#emotions">💗 Par émotion</a>
+    <a class="pill" href="#recommandations">Pour toi</a>
+    <a class="pill" href="#defis">Défis</a>
+    <a class="pill" href="#auto-editions">Auto-édités</a>
+    <a class="pill" href="#duo">Duo du mois</a>
+    <a class="pill" href="#mois-inde">Mois de l’Indé</a>
+  </nav>
+
+  {/* --- Recherche --- */}
+  <section id="recherche" class="section" aria-labelledby="recherche-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Dans tout le cahier</p>
+        <h2 id="recherche-title" class="handwritten">Rechercher</h2>
+        <p>Titre, auteur, genre ou un souvenir de lecture. Les accents et les majuscules ne changent pas le résultat.</p>
+      </div>
+    </div>
+    <form class="card search-panel search-form" data-search-form role="search">
+      <div class="field field-wide">
+        <label for="search-q">Ta recherche</label>
+        <input id="search-q" name="q" type="search" maxlength="100" autocomplete="off" placeholder="Ex. tenebres, thilliez…" />
+      </div>
+      <div class="field">
+        <label for="search-type">Contenu</label>
+        <select id="search-type" name="type">
+          <option value="tous">Tout</option>
+          <option value="livres">Livres</option>
+          <option value="avis">Avis</option>
+          <option value="auteurs">Auteurs</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="search-genre">Genre</label>
+        <select id="search-genre" name="genre" data-dynamic-genres>
+          <option value="">Tous les genres</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="search-sort">Trier par</label>
+        <select id="search-sort" name="tri">
+          <option value="recents">Plus récents</option>
+          <option value="lecture">Date de lecture</option>
+          <option value="note">Meilleure note</option>
+          <option value="titre">Titre</option>
+          <option value="auteur">Auteur</option>
+        </select>
+      </div>
+      <details class="search-advanced">
+        <summary>Plus de filtres</summary>
+        <div class="advanced-grid">
+          <div class="field">
+            <label for="search-rating">Note minimale</label>
+            <select id="search-rating" name="note">
+              <option value="">Toutes les notes</option>
+              <option value="1">1 sur 5 et +</option>
+              <option value="2">2 sur 5 et +</option>
+              <option value="3">3 sur 5 et +</option>
+              <option value="4">4 sur 5 et +</option>
+              <option value="5">5 sur 5</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="search-year">Année</label>
+            <select id="search-year" name="annee" data-dynamic-years><option value="">Toutes les années</option></select>
+          </div>
+          <div class="field">
+            <label for="search-format">Format</label>
+            <select id="search-format" name="format">
+              <option value="">Tous les formats</option>
+              <option value="papier">Papier</option>
+              <option value="numerique">Numérique</option>
+              <option value="audio">Audio</option>
+              <option value="inconnu">Non renseigné</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="search-saga">Saga</label>
+            <select id="search-saga" name="saga"><option value="">Peu importe</option><option value="oui">Oui</option><option value="non">Non</option></select>
+          </div>
+        </div>
+      </details>
+      <div class="form-actions field-full">
+        <button class="button btn btn-primary" type="submit">Rechercher</button>
+        <button class="button btn btn-ghost" type="button" data-search-reset>Réinitialiser</button>
+      </div>
+    </form>
+    <div class="active-filters" data-active-filters aria-label="Filtres actifs"></div>
+    <div class="search-suggestions" data-search-suggestions aria-live="polite"></div>
+    <p class="search-status" data-search-status role="status" aria-live="polite">Chargement de l’index de recherche…</p>
+    <div class="search-results" data-search-results></div>
+    <nav class="carnet-nav search-pagination" data-search-pagination aria-label="Pages de résultats"></nav>
+    <noscript>
+      <p class="validation-warning">La recherche interactive nécessite JavaScript. Tu peux toujours <a href="/bibliotheque">parcourir la bibliothèque</a>.</p>
+    </noscript>
+  </section>
+
+  {/* --- Explorer par émotion --- */}
+  <section id="emotions" class="section" aria-labelledby="emotions-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Selon ton humeur</p>
+        <h2 id="emotions-title" class="handwritten">Explorer par émotion</h2>
+        <p>Envie d'un livre qui fait pleurer ? Qui remonte le moral ? Choisis une émotion et découvre les livres qui l'ont provoquée.</p>
+      </div>
+    </div>
+    <div class="emotion-filter-chips" id="emotion-filter-chips">
+      {[
+        { label: '😊 Heureux', value: 'heureux' },
+        { label: '🥹 Ému', value: 'emu' },
+        { label: '😲 Surpris', value: 'surpris' },
+        { label: '😰 Stressé', value: 'stresse' },
+        { label: '🤩 Fasciné', value: 'fascine' },
+        { label: '😌 Apaisé', value: 'apaise' },
+        { label: '🥰 Attaché', value: 'attache' },
+        { label: '😞 Déçu', value: 'decu' },
+        { label: '🥱 Ennuyé', value: 'ennuye' },
+        { label: '😢 Triste', value: 'triste' },
+        { label: '😟 Anxieux', value: 'anxieux' },
+        { label: '😄 Amusé', value: 'amuse' },
+        { label: '✨ Inspiré', value: 'inspire' },
+        { label: '😱 Choqué', value: 'choque' },
+        { label: '🌅 Nostalgique', value: 'nostalgique' },
+        { label: '🤯 Émerveillé', value: 'emerveille' },
+        { label: '💫 Bouleversé', value: 'bouleverse' },
+      ].map((emotion) => (
+        <button type="button" class="chip emotion-filter-chip" data-emotion={emotion.value}>{emotion.label}</button>
+      ))}
+    </div>
+    <div id="emotion-results" class="book-grid" style="margin-top:20px;"></div>
+    <p id="emotion-status" style="color:var(--ink-soft); font-size:14px; margin-top:12px;"></p>
+  </section>
+
+  {/* --- Recommandations --- */}
+  <div id="recommandations">
+    <DiscoverRecommendations data={evolvingLibrary} />
+  </div>
+
+  {/* --- Défis / bingo --- */}
+  <section id="defis" class="section" aria-labelledby="defis-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Défis & sélections</p>
+        <h2 id="defis-title" class="handwritten">{editorial.bingoTitle}</h2>
+      </div>
+    </div>
+    <p>{editorial.bingoNotice}</p>
+    <div class="bingogrid">
+      {editorial.bingoItems.map((item) => <a class="bingocell" href={item.href}>{item.label}</a>)}
+    </div>
+  </section>
+
+  {/* --- Auto-édités --- */}
+  <section id="auto-editions" class="section" aria-labelledby="auto-editions-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Talents indépendants</p>
+        <h2 id="auto-editions-title" class="handwritten">La vitrine auto-éditée</h2>
+      </div>
+    </div>
+    <div class="book-grid">
+      {autoEditedBooks.map((book) => <BookCard book={book} author={authorsById.get(book.data.authorId)} />)}
+    </div>
+  </section>
+
+  <div id="duo"><DuoPanel books={duoBooks} authorsById={authorsById} /></div>
+  <div id="mois-inde"><IndiePanel book={indieBook} author={indieBook ? authorsById.get(indieBook.data.authorId) : undefined} /></div>
+</BaseLayout>
+
+<!-- Données livres pour le filtre par émotion -->
+<script type="application/json" id="emotion-books-data" set:html={JSON.stringify(
+  evolvingLibrary.books
+    .filter((b) => (b.entryDetails?.emotions?.length ?? 0) > 0)
+    .map((b) => ({
+      id: b.id,
+      slug: b.slug,
+      title: b.title,
+      author: b.author,
+      cover: b.cover || '',
+      emotions: b.entryDetails?.emotions ?? [],
+      rating: b.meta?.myRating,
+    }))
+)} />
+
+<script is:inline>
+  // ===== Filtre par émotion =====
+  (function() {
+    const dataEl = document.getElementById('emotion-books-data');
+    if (!dataEl) return;
+    const books = JSON.parse(dataEl.textContent);
+    const chips = document.querySelectorAll('.emotion-filter-chip');
+    const resultsEl = document.getElementById('emotion-results');
+    const statusEl = document.getElementById('emotion-status');
+    let activeEmotion = null;
+
+    function renderBooks(list) {
+      if (!resultsEl) return;
+      if (!list.length) {
+        resultsEl.innerHTML = '<p style="color:var(--ink-soft); grid-column:1/-1; text-align:center; padding:20px;">Aucun livre ne correspond à cette émotion pour le moment.</p>';
+        return;
+      }
+      resultsEl.innerHTML = list.slice(0, 12).map((b) => `
+        <article class="bookcard book-card">
+          <a class="cover-link" href="/livres/${b.slug}" tabindex="-1" aria-hidden="true">
+            ${b.cover ? `<img src="${b.cover}" alt="" loading="lazy" style="width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:8px;" />` : '<div style="width:100%; aspect-ratio:2/3; display:flex; align-items:center; justify-content:center; background:var(--cream-2); border-radius:8px; font-size:32px;">📖</div>'}
+          </a>
+          <div class="book-card-body">
+            <h3><a href="/livres/${b.slug}">${b.title}</a></h3>
+            <p class="book-author">${b.author}</p>
+            ${b.rating ? `<p style="color:var(--gold); font-size:13px;">${'★'.repeat(Math.round(b.rating))}${'☆'.repeat(5 - Math.round(b.rating))}</p>` : ''}
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function normalize(str) {
+      return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const emotion = normalize(chip.dataset.emotion || chip.textContent.trim());
+        if (activeEmotion === emotion) {
+          // Désélectionner
+          activeEmotion = null;
+          chip.classList.remove('on');
+          if (resultsEl) resultsEl.innerHTML = '';
+          if (statusEl) statusEl.textContent = '';
+          return;
+        }
+        // Sélectionner
+        activeEmotion = emotion;
+        chips.forEach((c) => c.classList.remove('on'));
+        chip.classList.add('on');
+
+        const filtered = books.filter((b) =>
+          (b.emotions || []).some((e) => normalize(e) === emotion)
+        );
+        const label = chip.textContent.trim();
+        if (statusEl) {
+          statusEl.textContent = filtered.length > 0
+            ? `${filtered.length} livre${filtered.length > 1 ? 's' : ''} ${label.toLowerCase()} dans le cahier :`
+            : '';
+        }
+        renderBooks(filtered);
+      });
+    });
+  })();
+</script>
+
+<script>
+  import { initSearch } from '../scripts/search';
+  initSearch();
+</script>
+
+<style>
+  /* Pastilles filtre émotion */
+  .emotion-filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .emotion-filter-chip {
+    all: unset;
+    cursor: pointer;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13.5px;
+    background: var(--cream-2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    transition: all .15s ease;
+  }
+  .emotion-filter-chip:hover {
+    border-color: var(--gold);
+    transform: translateY(-1px);
+  }
+  .emotion-filter-chip.on {
+    background: var(--forest);
+    color: #fff;
+    border-color: var(--forest);
+  }
+</style>

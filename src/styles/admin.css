@@ -1,0 +1,305 @@
+/* Admin CSS — utilise uniquement le design SPA (legacy.css), pas le prototype */
+@import './legacy.css';
+@import './legacy-compatibility.css';
+
+/* ===== Styles spécifiques à l'admin ===== */
+.admin-body { display: block; }
+.admin-layout { display: flex; min-height: 100vh; }
+.admin-sidebar { position: sticky; top: 0; height: 100vh; }
+.admin-main { flex: 1; min-width: 0; padding: 38px 44px; max-width: 900px; }
+.admin-nav { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+.admin-view { display: none; }
+.admin-view.active { display: block; animation: fadein .25s ease; }
+.admin-card { max-width: 720px; }
+/* La carte de l'onglet Livres est plus large pour les 2 colonnes */
+#view-books .admin-card { max-width: 100%; }
+.admin-status { font-size: 13px; margin-top: 10px; min-height: 20px; color: var(--ink-soft); }
+.admin-status.ok { color: var(--forest); font-weight: 600; }
+.admin-status.err { color: var(--red); font-weight: 600; }
+
+/* Étoiles */
+.star-rating { display: flex; gap: 4px; }
+.star-rating .star {
+  all: unset; cursor: pointer; font-size: 28px; color: var(--line);
+  transition: color .15s, transform .1s; line-height: 1;
+}
+.star-rating .star:hover { transform: scale(1.15); }
+.star-rating .star.filled { color: var(--gold); }
+.star-rating-sm .star { font-size: 20px; }
+.subrating-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.subrating-row span { font-size: 13.5px; color: var(--ink-soft); }
+
+/* Pastilles */
+/* L'état sélectionné utilise la classe .on (ajoutée par le JS admin).
+   Le CSS legacy utilise .sel — on mappe les deux pour la cohérence. */
+.chip.on,
+.chip.sel {
+  background: var(--forest);
+  color: #fff;
+  border-color: var(--forest);
+}
+.chip-emotion.on { background: var(--forest); color: #fff; }
+.chip-trigger.on { background: var(--red); color: #fff; border-color: var(--red); }
+
+/* Cases à cocher en grille */
+.checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.checkbox-grid label { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; color: var(--ink); }
+
+/* Liste des livres admin — 2 colonnes sur grand écran */
+.admin-book-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
+  max-height: 600px;
+  overflow-y: auto;
+}
+.admin-book-row {
+  display: flex; align-items: center; gap: 10px; padding: 8px 6px;
+  border-bottom: 1px solid var(--line); font-size: 13px; color: var(--ink);
+  min-width: 0;
+}
+.admin-book-row:hover { background: var(--cream-2); }
+.admin-book-cover {
+  width: 34px; height: 50px; object-fit: cover; border-radius: 4px;
+  flex-shrink: 0; background: var(--cream-2);
+}
+.admin-book-cover-placeholder {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; background: var(--cream-2); border-radius: 4px;
+}
+.admin-book-meta { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.admin-book-title {
+  font-weight: 600; color: var(--forest-dark); font-size: 13px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.admin-book-author {
+  color: var(--ink-soft); font-size: 11.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.admin-book-status {
+  font-size: 10px; background: var(--cream-2); padding: 2px 6px;
+  border-radius: 8px; color: var(--ink-soft); flex-shrink: 0;
+}
+
+/* ===== Sélecteur de livre avec recherche ===== */
+.book-picker { position: relative; }
+.book-picker-selected {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--cream-2);
+}
+.book-picker-cover {
+  width: 48px; height: 70px; object-fit: cover; border-radius: 6px;
+  flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+.book-picker-info { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.book-picker-info .book-picker-title { color: var(--forest-dark); font-size: 15px; }
+.book-picker-info .book-picker-author { color: var(--ink-soft); font-size: 13px; }
+.book-picker-search-wrap { position: relative; }
+.book-picker-search {
+  width: 100%; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  font-family: inherit; font-size: 14px;
+}
+.book-picker-search:focus { outline: 2px solid var(--gold); outline-offset: -1px; }
+.book-picker-results {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 50;
+  max-height: 420px; overflow-y: auto;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  min-width: 340px;
+}
+.book-picker-result {
+  display: flex; align-items: center; gap: 12px; padding: 8px 12px;
+  cursor: pointer; border-bottom: 1px solid var(--line);
+}
+.book-picker-result:last-child { border-bottom: none; }
+.book-picker-result:hover { background: var(--cream-2); }
+.book-picker-result img {
+  width: 36px; height: 52px; object-fit: cover; border-radius: 4px; flex-shrink: 0;
+}
+.book-picker-result-placeholder {
+  width: 36px; height: 52px; display: flex; align-items: center; justify-content: center;
+  background: var(--cream-2); border-radius: 4px; font-size: 18px; flex-shrink: 0;
+}
+.book-picker-result-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.book-picker-result-info strong { color: var(--forest-dark); font-size: 13.5px; }
+.book-picker-result-info span { color: var(--ink-soft); font-size: 12px; }
+.book-picker-empty { padding: 16px; text-align: center; color: var(--ink-soft); font-size: 13.5px; }
+
+/* Grille de couvertures dans le sélecteur de livre */
+.book-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 10px;
+  padding: 12px;
+}
+.book-picker-card {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  transition: background .15s, transform .1s;
+}
+.book-picker-card:hover { background: var(--cream-2); transform: scale(1.03); }
+.book-picker-card img {
+  width: 100%;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+.book-picker-card-placeholder {
+  width: 100%;
+  aspect-ratio: 2/3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cream-2);
+  border-radius: 6px;
+  font-size: 28px;
+}
+.book-picker-card-title {
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  text-align: center;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+/* ===== Listes personnelles ===== */
+.list-card { margin-bottom: 20px; }
+.list-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.list-title {
+  flex: 1;
+  font-size: 18px;
+  color: var(--forest-dark);
+  margin: 0;
+}
+.list-count {
+  font-size: 12px;
+  color: var(--ink-soft);
+  background: var(--cream-2);
+  padding: 3px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.list-delete {
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+.list-delete:hover { opacity: 1; }
+.list-items { display: flex; flex-direction: column; gap: 6px; }
+.list-empty { color: var(--ink-soft); font-size: 13px; text-align: center; padding: 10px; }
+.list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--cream-2);
+  transition: opacity .2s;
+}
+.list-item.done { opacity: 0.55; }
+.list-item.done .list-item-info strong { text-decoration: line-through; }
+.list-check {
+  all: unset;
+  cursor: pointer;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.list-item-cover {
+  width: 32px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.list-item-cover-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+  font-size: 16px;
+}
+.list-item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.list-item-info strong {
+  font-size: 13.5px;
+  color: var(--forest-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.list-item-info span { font-size: 12px; color: var(--ink-soft); }
+.list-item-remove {
+  flex-shrink: 0;
+  opacity: 0.5;
+  font-size: 14px;
+  padding: 4px 8px;
+}
+.list-item-remove:hover { opacity: 1; color: var(--red); }
+.list-add-book { margin-top: 12px; position: relative; }
+
+/* S'assurer que les champs sont lisibles */
+.admin-main .field label { color: var(--ink-soft); font-size: 12.5px; display: block; margin-bottom: 5px; }
+.admin-main .field input,
+.admin-main .field textarea,
+.admin-main .field select {
+  width: 100%; padding: 9px 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  font-family: inherit; font-size: 14px;
+}
+.admin-main h1 { color: var(--forest-dark); }
+.admin-main .pageheader p { color: var(--gold); }
+
+/* Section repliable "Plus d'informations" */
+.admin-details {
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+  background: var(--cream-2);
+}
+.admin-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--forest-dark);
+  list-style: none;
+}
+.admin-details summary::before {
+  content: '▸ ';
+  color: var(--gold);
+}
+.admin-details[open] summary::before {
+  content: '▾ ';
+}
+.admin-details summary:hover { color: var(--gold); }
+
+@media (max-width: 760px) {
+  .admin-main { padding: 16px 14px; }
+  .checkbox-grid { grid-template-columns: 1fr; }
+  .admin-book-list { grid-template-columns: 1fr; }
+  .admin-book-row { flex-wrap: wrap; }
+}

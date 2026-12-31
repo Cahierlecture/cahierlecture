@@ -1,0 +1,18 @@
+---
+interface Props {
+  rating?: number;
+}
+const { rating } = Astro.props;
+const stars = rating === undefined ? [] : Array.from({ length: 5 }, (_, index) => {
+  const value = index + 1;
+  if (rating >= value) return '★';
+  if (rating >= value - 0.5) return '⯨';
+  return '☆';
+});
+---
+{rating !== undefined && (
+  <p class="rating">
+    <span aria-hidden="true">{stars.join('')}</span>
+    <span>Note : {rating.toLocaleString('fr-FR')} sur 5</span>
+  </p>
+)}

@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import LibraryView from '../../../../components/LibraryView.astro';
+import { isLibraryFilter, libraryFilters } from '../../../../utils/library-filters';
+import { getLibraryPage } from '../../../../utils/library-page';
+
+export async function getStaticPaths() {
+  const paths = [];
+  for (const filter of libraryFilters) {
+    if (filter.id === 'tous') continue;
+    const first = await getLibraryPage(filter.id, 1);
+    for (let page = 2; page <= first.page.totalPages; page += 1) {
+      paths.push({ params: { filter: filter.id, page: String(page) } });
+    }
+  }
+  return paths;
+}
+
+const requested = Astro.params.filter;
+if (!isLibraryFilter(requested)) return Astro.redirect('/bibliotheque');
+const data = await getLibraryPage(requested, Number(Astro.params.page));
+---
+<BaseLayout title={`${data.filterLabel} — page ${data.page.currentPage}`} description={`${data.filterLabel} dans la bibliothèque de Mon cahier lecture.`} noindex={true}>
+  <LibraryView data={data} />
+</BaseLayout>

@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import { getContentMaps } from '../../../utils/collections';
+
+export async function getStaticPaths() {
+  const { reviews } = await getContentMaps();
+  const totalPages = Math.max(1, Math.ceil(reviews.length / 12));
+  return Array.from({ length: totalPages }, (_, index) => ({
+    params: { page: String(index + 1) },
+  })).slice(1);
+}
+
+const destination = `/bibliotheque/avis/page/${Astro.params.page}`;
+---
+<BaseLayout title="Cette page d’avis a été déplacée" description="Redirection vers la pagination des avis dans la Bibliothèque." redirectTo={destination}>
+  <PageHeader title="Cette page d’avis a été déplacée" description="La pagination des chroniques fait maintenant partie de la Bibliothèque unique." />
+  <p class="card"><a class="button btn btn-primary" href={destination}>Continuer vers la page demandée</a></p>
+</BaseLayout>

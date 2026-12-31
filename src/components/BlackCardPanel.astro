@@ -1,0 +1,49 @@
+---
+import type { AuthorEntry, BookEntry } from '../utils/content';
+import { authorUrl, bookUrl } from '../utils/content';
+import Cover from './Cover.astro';
+import DemoNotice from './DemoNotice.astro';
+import SocialShare from './SocialShare.astro';
+import { editorialSocialPath } from '../utils/social-paths';
+import { siteConfig } from '../site';
+
+interface Props {
+  books: BookEntry[];
+  authorsById: Map<string, AuthorEntry>;
+}
+const { books, authorsById } = Astro.props;
+const genres = [...new Set(books.flatMap((book) => book.data.genres))];
+---
+<section id="carte-noire" class="carte-noire-scene" data-editorial-panel aria-labelledby="carte-noire-title">
+  <div class="evidence-tape" aria-hidden="true">CARTE NOIRE · DOSSIER DE LECTURE{siteConfig.editorialValidated ? '' : ' · PRÉVISUALISATION'}</div>
+  <div class="carte-noire-grid">
+    <div class="carte-noire-covers">
+      {books.map((book) => {
+        const author = authorsById.get(book.data.authorId);
+        return (
+          <article class="carte-noire-book">
+            <a class="carte-noire-cover" href={bookUrl(book.data.slug)} tabindex="-1" aria-hidden="true"><Cover book={book} loading="eager" /></a>
+            <h3><a href={bookUrl(book.data.slug)}>{book.data.title}</a></h3>
+            {author && <p><a href={authorUrl(author.data.slug)}>{author.data.name}</a></p>}
+          </article>
+        );
+      })}
+      {books.length === 0 && <p>Aucune sélection polar n’est disponible dans cette trame.</p>}
+    </div>
+    <div class="carte-noire-content">
+      <p class="eyebrow">Pièces à conviction littéraire</p>
+      <h2 id="carte-noire-title" class="handwritten">Carte noire</h2>
+      <p class="carte-noire-lead">Des polars à mettre sous les projecteurs : une sélection courte issue des indicateurs réels de la bibliothèque, avec les chroniques et les visuels disponibles.</p>
+      <DemoNotice compact />
+      {genres.length > 0 && <ul class="evidence-tags" aria-label="Genres du dossier">{genres.map((genre) => <li>{genre}</li>)}</ul>}
+      <div class="hero-actions">
+        {books[0] && <a class="button btn btn-ghost btn-sm" href={bookUrl(books[0].data.slug)}>Ouvrir le dossier →</a>}
+        <SocialShare
+          squareUrl={editorialSocialPath('carte-noire', 'square')}
+          storyUrl={editorialSocialPath('carte-noire', 'story')}
+          demo={!siteConfig.editorialValidated}
+        />
+      </div>
+    </div>
+  </div>
+</section>

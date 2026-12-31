@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+---
+<BaseLayout
+  title="Aucun message n’a été envoyé"
+  description="La prévisualisation ne contient aucun formulaire de contact et ne confirme aucune réception de message."
+  noindex={true}
+>
+  <PageHeader
+    eyebrow="Contact"
+    title="Aucun message n’a été envoyé"
+    description="Cette page existe uniquement pour éviter une ancienne adresse de formulaire. La prévisualisation ne collecte et ne transmet aucun message."
+  />
+  <div class="hero-actions">
+    <a class="button btn btn-primary" href="/contact">Voir les canaux de contact</a>
+    <a class="button btn btn-ghost" href="/">Revenir à l’accueil</a>
+  </div>
+</BaseLayout>

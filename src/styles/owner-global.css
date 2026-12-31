@@ -1,0 +1,18 @@
+/* Le lien privé doit rester masqué même si le thème legacy donne display:flex aux .navbtn. */
+[data-owner-nav][hidden] {
+  display: none !important;
+}
+
+@media (min-width: 761px) {
+  #sidebar {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+@media (max-width: 760px) {
+  #sidebar .main-nav {
+    max-height: none;
+    overflow: visible;
+  }
+}

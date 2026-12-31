@@ -1,0 +1,99 @@
+---
+import type { BookEntry } from '../../utils/content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BookCard from '../../components/BookCard.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import VisitorShare from '../../components/VisitorShare.astro';
+import { getContentMaps } from '../../utils/collections';
+import { publisherSlug, publisherUrl, publisherKey } from '../../utils/content';
+
+interface Props {
+  publisherName: string;
+  slug: string;
+  publisherBooks: BookEntry[];
+}
+
+export async function getStaticPaths() {
+  const { books } = await getContentMaps();
+
+  // Grouper les livres par maison d'édition (clé normalisée pour éviter les doublons)
+  const byPublisher = new Map<string, { name: string; books: BookEntry[] }>();
+  for (const book of books) {
+    const pub = book.data.publisher?.trim();
+    if (!pub) continue;
+    const key = publisherKey(pub);
+    const entry = byPublisher.get(key) ?? { name: pub, books: [] };
+    entry.books.push(book);
+    // Garder le nom le plus fréquent / le plus long comme nom d'affichage
+    if (pub.length > entry.name.length) entry.name = pub;
+    byPublisher.set(key, entry);
+  }
+
+  return [...byPublisher.entries()].map(([key, { name, books: publisherBooks }]) => {
+    const slug = publisherSlug(name);
+    return {
+      params: { slug },
+      props: { publisherName: name, slug, publisherBooks },
+    };
+  });
+}
+
+const { publisherName, slug, publisherBooks } = Astro.props;
+const { authorsById, reviewsByBookId } = await getContentMaps();
+
+// Trier par titre
+publisherBooks.sort((a, b) => a.data.title.localeCompare(b.data.title, 'fr'));
+
+// Livres avec chronique en premier
+const withReviews = publisherBooks.filter((b) => (reviewsByBookId.get(b.data.id)?.length ?? 0) > 0);
+const withoutReviews = publisherBooks.filter((b) => (reviewsByBookId.get(b.data.id)?.length ?? 0) === 0);
+
+const canonical = new URL(publisherUrl(slug), Astro.site ?? Astro.url.origin).href;
+const description = `${publisherBooks.length} livre${publisherBooks.length > 1 ? 's' : ''} publié${publisherBooks.length > 1 ? 's' : ''} aux Éditions ${publisherName}, chroniqué${publisherBooks.length > 1 ? 's' : ''} sur Mon cahier lecture.`;
+---
+
+<BaseLayout
+  title={`Éditions ${publisherName}`}
+  description={description}
+  type="website"
+>
+  <PageHeader
+    eyebrow="Maison d'édition"
+    title={`Éditions ${publisherName}`}
+    description={description}
+  />
+
+  {withReviews.length > 0 && (
+    <section class="section" aria-labelledby="pub-reviews">
+      <h2 id="pub-reviews" class="handwritten" style="font-size:28px;">Chroniqués sur le cahier</h2>
+      <div class="book-grid">
+        {withReviews.map((book) => (
+          <BookCard
+            book={book}
+            author={authorsById.get(book.data.authorId)}
+            review={reviewsByBookId.get(book.data.id)?.[0]}
+          />
+        ))}
+      </div>
+    </section>
+  )}
+
+  {withoutReviews.length > 0 && (
+    <section class="section" aria-labelledby="pub-all">
+      <h2 id="pub-all" class="handwritten" style="font-size:28px;">
+        {withReviews.length > 0 ? 'Autres livres de cette maison' : 'Livres de cette maison'}
+      </h2>
+      <div class="book-grid">
+        {withoutReviews.map((book) => (
+          <BookCard book={book} author={authorsById.get(book.data.authorId)} />
+        ))}
+      </div>
+    </section>
+  )}
+
+  <VisitorShare
+    url={canonical}
+    title={`Éditions ${publisherName} | Mon cahier lecture`}
+    description={description}
+  />
+</BaseLayout>

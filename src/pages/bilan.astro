@@ -1,0 +1,263 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Cover from '../components/Cover.astro';
+import Rating from '../components/Rating.astro';
+import { getContentMaps } from '../utils/collections';
+import { authorUrl, bookUrl, publisherKey, reviewUrl } from '../utils/content';
+import { LIBRARY_META } from '../generated/library-meta';
+
+const { books, reviews, authorsById, booksById } = await getContentMaps();
+
+// --- Statistiques globales ---
+const readBooks = books.filter((b) => b.data.status === 'read');
+const ratedReviews = reviews.filter((r) => r.data.rating !== undefined && r.data.rating > 0);
+const averageRating = ratedReviews.length
+  ? ratedReviews.reduce((sum, r) => sum + (r.data.rating ?? 0), 0) / ratedReviews.length
+  : 0;
+const publisherCount = new Set(
+  books.map((b) => b.data.publisher?.trim()).filter((p): p is string => Boolean(p)).map((p) => publisherKey(p)),
+).size;
+const authorCount = new Set(readBooks.map((b) => b.data.authorId)).size;
+const pagesRead = readBooks.reduce((sum, b) => sum + (LIBRARY_META[b.data.id]?.pages ?? 0), 0);
+
+// --- Top 10 : les chroniques les mieux notées ---
+const topReviews = [...ratedReviews]
+  .sort((a, b) => (b.data.rating ?? 0) - (a.data.rating ?? 0) || a.data.slug.localeCompare(b.data.slug, 'fr'))
+  .slice(0, 10);
+
+// --- Déceptions : les chroniques à 2/5 ou moins ---
+const disappointments = [...ratedReviews]
+  .filter((r) => (r.data.rating ?? 0) <= 2)
+  .sort((a, b) => (a.data.rating ?? 0) - (b.data.rating ?? 0) || a.data.slug.localeCompare(b.data.slug, 'fr'));
+
+const bookOf = (bookId: string) => booksById.get(bookId);
+const authorOf = (bookId: string) => {
+  const book = bookOf(bookId);
+  return book ? authorsById.get(book.data.authorId) : undefined;
+};
+---
+
+<BaseLayout
+  title="Mon bilan de lectrice"
+  description="Les chiffres du cahier, mon Top 10 de tous les temps et mes déceptions littéraires assumées : tout ce que mes lectures m'ont appris."
+>
+  <PageHeader
+    eyebrow="Derrière les chroniques"
+    title="Mon bilan de lectrice"
+    description="Quelques chiffres, mes coups de cœur de tous les temps… et les livres qui ne m'ont pas convaincue. Parce qu'un cahier de lecture honnête, c'est aussi ça."
+  />
+
+  <!-- Chiffres clés -->
+  <section class="section" aria-label="Les chiffres du cahier">
+    <div class="stats-grid">
+      <div class="card stat-card">
+        <span class="stat-value">{readBooks.length}</span>
+        <span class="stat-label">livres lus</span>
+      </div>
+      <div class="card stat-card">
+        <span class="stat-value">{reviews.length}</span>
+        <span class="stat-label">chroniques publiées</span>
+      </div>
+      <div class="card stat-card">
+        <span class="stat-value">{averageRating.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}<small>/5</small></span>
+        <span class="stat-label">note moyenne de mes chroniques</span>
+      </div>
+      <div class="card stat-card">
+        <span class="stat-value">{authorCount}</span>
+        <span class="stat-label">auteurs découverts</span>
+      </div>
+      <div class="card stat-card">
+        <span class="stat-value">{publisherCount}</span>
+        <span class="stat-label">maisons d'édition explorées</span>
+      </div>
+      {pagesRead > 0 && (
+        <div class="card stat-card">
+          <span class="stat-value">{pagesRead.toLocaleString('fr-FR')}</span>
+          <span class="stat-label">pages dévorées*</span>
+        </div>
+      )}
+    </div>
+    {pagesRead > 0 && <p class="stats-note">* sur les livres dont le nombre de pages est renseigné dans le cahier.</p>}
+  </section>
+
+  <!-- Top 10 -->
+  <section class="section" aria-labelledby="top10-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Mes coups de cœur</p>
+        <h2 id="top10-title" class="handwritten">Le Top 10 de tous les temps</h2>
+      </div>
+    </div>
+    <p>Les livres qui m'ont laissée le meilleur souvenir, classés selon la note de leur chronique. Une valeur sûre pour piocher ta prochaine lecture !</p>
+    <ol class="top-list">
+      {topReviews.map((review, index) => {
+        const book = bookOf(review.data.bookId);
+        const author = authorOf(review.data.bookId);
+        if (!book) return null;
+        return (
+          <li class="card top-item">
+            <span class="top-rank" aria-hidden="true">{index + 1}</span>
+            <a class="top-cover" href={bookUrl(book.data.slug)} tabindex="-1" aria-hidden="true">
+              <Cover book={book} sizes="70px" />
+            </a>
+            <div class="top-body">
+              <h3><a href={bookUrl(book.data.slug)}>{book.data.title}</a></h3>
+              {author && <p class="top-author"><a href={authorUrl(author.data.slug)}>{author.data.name}</a></p>}
+              <Rating rating={review.data.rating} />
+            </div>
+            <a class="btn btn-ghost btn-sm top-link" href={reviewUrl(review.data.slug)}>Lire mon avis →</a>
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+
+  <!-- Déceptions -->
+  {disappointments.length > 0 && (
+    <section class="section" aria-labelledby="deceptions-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">En toute honnêteté</p>
+          <h2 id="deceptions-title" class="handwritten">Mes déceptions littéraires</h2>
+        </div>
+      </div>
+      <p>
+        Tous les livres ne sont pas des coups de cœur, et c'est normal ! Voici ceux qui ne m'ont pas convaincue
+        (note de 2/5 ou moins), avec les raisons expliquées dans chaque chronique. Ça peut aussi t'éviter une mauvaise surprise…
+      </p>
+      <div class="grid3">
+        {disappointments.map((review) => {
+          const book = bookOf(review.data.bookId);
+          const author = authorOf(review.data.bookId);
+          if (!book) return null;
+          return (
+            <article class="card bookcard book-card">
+              <a class="cover-link" href={bookUrl(book.data.slug)} tabindex="-1" aria-hidden="true">
+                <Cover book={book} />
+              </a>
+              <div class="book-card-body">
+                <h3><a href={bookUrl(book.data.slug)}>{book.data.title}</a></h3>
+                {author && <p class="book-author"><a href={authorUrl(author.data.slug)}>{author.data.name}</a></p>}
+                <Rating rating={review.data.rating} />
+                <p class="book-review-link"><a href={reviewUrl(review.data.slug)}>Pourquoi je n'ai pas accroché →</a></p>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<style>
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+  }
+  .stat-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 22px 14px;
+    text-align: center;
+  }
+  .stat-value {
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--forest-dark);
+    line-height: 1.1;
+  }
+  .stat-value small {
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .stat-label {
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .stats-note {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .top-list {
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .top-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+  }
+  .top-rank {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--gold, #b98a2f);
+    min-width: 40px;
+    text-align: center;
+    font-family: 'Caveat', cursive;
+  }
+  .top-cover {
+    width: 56px;
+    flex-shrink: 0;
+    display: block;
+  }
+  .top-cover :global(.cover) {
+    width: 56px;
+    height: 84px;
+    font-size: 8px;
+  }
+  .top-cover :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .top-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .top-body h3 {
+    margin: 0 0 2px;
+    font-size: 17px;
+  }
+  .top-body h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .top-body h3 a:hover {
+    text-decoration: underline;
+  }
+  .top-author {
+    margin: 0 0 4px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .top-author a {
+    color: inherit;
+  }
+  .top-body :global(.rating) {
+    margin: 0;
+    font-size: 13px;
+  }
+  .top-link {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    .top-item {
+      flex-wrap: wrap;
+    }
+    .top-link {
+      width: 100%;
+      text-align: center;
+    }
+  }
+</style>

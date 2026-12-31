@@ -1,0 +1,884 @@
+/* Carnet de lecture — structure visuelle legacy .carnet-book / .carnet-page / .carnet-nav
+   portée sur les variables du projet. Sans JavaScript, les 12 pages et le journal
+   complet restent visibles à la suite ; avec JavaScript (data-carnet-js="on"),
+   seule la page active est affichée et la navigation devient interactive. */
+
+.carnet-panel {
+  min-width: 0;
+}
+
+.carnet-book {
+  position: relative;
+  background: var(--paper);
+  border-radius: 4px 16px 16px 4px;
+  box-shadow: 0 14px 34px rgb(51 43 34 / 16%), inset 10px 0 22px -14px rgb(51 43 34 / 25%);
+  padding: 30px 34px 34px 46px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  perspective: 1400px;
+}
+
+.carnet-book::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  background: repeating-linear-gradient(180deg, var(--gold-soft) 0, var(--gold-soft) 3px, transparent 3px, transparent 15px);
+  box-shadow: 2px 0 6px rgb(51 43 34 / 12%);
+}
+
+/* Sans JS : toutes les pages sont visibles. Avec JS : seule .is-active l'est. */
+.carnet-page {
+  display: block;
+  min-height: 200px;
+  padding-bottom: 8px;
+}
+
+.carnet-page + .carnet-page {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--line);
+}
+
+[data-carnet-panel][data-carnet-js='on'] .carnet-page {
+  display: none;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+[data-carnet-panel][data-carnet-js='on'] .carnet-page.is-active {
+  display: block;
+  animation: carnetPageTurn 0.5s cubic-bezier(0.4, 0.1, 0.3, 1);
+}
+
+@keyframes carnetPageTurn {
+  0% { opacity: 0.3; transform: rotateY(-92deg); transform-origin: left center; filter: brightness(0.7); }
+  60% { opacity: 1; transform: rotateY(8deg); transform-origin: left center; filter: brightness(1.05); }
+  100% { opacity: 1; transform: rotateY(0); transform-origin: left center; filter: brightness(1); }
+}
+
+.carnet-page h3.handwritten {
+  color: var(--forest-dark);
+  font-size: 30px;
+  margin: 0 0 2px;
+}
+
+.carnet-page h4 {
+  color: var(--forest-dark);
+  margin: 0 0 8px;
+}
+
+.carnet-card {
+  margin-bottom: 20px;
+}
+
+.carnet-card:last-child {
+  margin-bottom: 6px;
+}
+
+.carnet-statcard-title {
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--forest-dark);
+}
+
+.carnet-note {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.carnet-muted {
+  color: var(--muted);
+}
+
+.carnet-empty {
+  padding: 14px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  background: var(--cream);
+}
+
+.carnet-warning {
+  padding: 10px 14px;
+  border-left: 4px solid var(--danger);
+  background: rgb(138 53 45 / 8%);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+/* ---- Navigation ---- */
+
+.carnet-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+
+/* Sans JS, la navigation est inutilisable : on la masque et on l'explique. */
+[data-carnet-panel]:not([data-carnet-js='on']) .carnet-nav {
+  display: none;
+}
+
+.carnet-nav-center {
+  position: relative;
+  flex: 1;
+  text-align: center;
+}
+
+.carnet-nav-label {
+  font-size: 13px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  padding: 4px 8px;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  font: inherit;
+}
+
+.carnet-dots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.carnet-dots button {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  background: var(--line);
+  cursor: pointer;
+}
+
+.carnet-dots button.is-on {
+  background: var(--gold);
+}
+
+.carnet-toc {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 10px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 26px rgb(51 43 34 / 18%);
+  padding: 10px 0;
+  width: 280px;
+  max-height: 320px;
+  overflow-y: auto;
+  z-index: 30;
+  text-align: left;
+}
+
+.carnet-toc[hidden] {
+  display: none;
+}
+
+.carnet-toc button {
+  display: block;
+  width: 100%;
+  padding: 8px 16px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink);
+}
+
+.carnet-toc button:hover {
+  background: var(--cream-dark);
+}
+
+.carnet-toc button.is-on {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* ---- Page 1 : livre ouvert + souvenirs ---- */
+
+.carnet-spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.carnet-spread-page {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+
+.carnet-spread-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--forest-dark);
+  margin: 0;
+}
+
+.carnet-spread-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin: 2px 0 12px;
+}
+
+.carnet-spread-stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+}
+
+.carnet-spread-stats li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px dotted var(--line);
+  padding-bottom: 4px;
+}
+
+.carnet-spread-quote {
+  margin: 14px 0 0;
+  font-style: italic;
+  color: var(--forest-dark);
+  font-size: 13.5px;
+}
+
+.carnet-souvenir-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.carnet-souvenir {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.carnet-souvenir-date {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 4px;
+}
+
+.carnet-souvenir-title {
+  margin: 0;
+  font-size: 15px;
+  color: var(--forest-dark);
+}
+
+.carnet-souvenir-author {
+  margin: 2px 0 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.carnet-souvenir-line {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+}
+
+.carnet-souvenir-line span {
+  color: var(--muted);
+}
+
+.carnet-souvenir-emotions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.carnet-emo {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cream-dark);
+  font-size: 11.5px;
+}
+
+/* ---- Page 2 : météo / citations / adaptations ---- */
+
+.carnet-emobar {
+  display: grid;
+  grid-template-columns: minmax(90px, 140px) 1fr 40px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.carnet-emobar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--cream-dark);
+  overflow: hidden;
+}
+
+.carnet-emobar-track > div {
+  height: 100%;
+  background: var(--gold-soft);
+}
+
+.carnet-emobar-count {
+  text-align: right;
+  font-weight: 600;
+  color: var(--forest-dark);
+}
+
+.carnet-citation {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--gold-soft);
+  background: var(--cream);
+  border-radius: 0 10px 10px 0;
+}
+
+.carnet-citation p {
+  margin: 0 0 6px;
+  font-style: italic;
+}
+
+.carnet-citation footer {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.carnet-adaptation-list {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+  display: grid;
+  gap: 6px;
+}
+
+.carnet-statgrid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---- Page 3 : éditeurs / univers / récurrents ---- */
+
+.carnet-publisher-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.carnet-publisher-name {
+  font-size: 14px;
+  color: var(--forest-dark);
+}
+
+.carnet-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--cream-dark);
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+.carnet-progress > div {
+  height: 100%;
+  background: var(--gold-soft);
+}
+
+.carnet-publisher-lines {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.carnet-tag-list {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+}
+
+/* ---- Page 4 : passeport / lieux ---- */
+
+.carnet-stamps {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.carnet-stamp {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 96px;
+  padding: 10px 6px;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  color: var(--gold);
+  background: var(--paper);
+  transform: rotate(-2deg);
+}
+
+.carnet-stamp:nth-child(even) {
+  transform: rotate(2deg);
+}
+
+.carnet-stamp-unmapped {
+  border-style: dashed;
+  border-color: var(--muted);
+  color: var(--muted);
+}
+
+.carnet-stamp-flag {
+  font-size: 22px;
+}
+
+.carnet-stamp-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.carnet-stamp-count {
+  font-size: 9.5px;
+}
+
+.carnet-lieux {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.carnet-lieu {
+  display: grid;
+  justify-items: center;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--cream);
+  font-size: 12.5px;
+}
+
+.carnet-lieu span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---- Page 5 : personnages / premières fois ---- */
+
+.carnet-characters {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.carnet-character {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 76px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.carnet-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--forest);
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.carnet-first-category {
+  margin-bottom: 18px;
+}
+
+.carnet-first-category h4 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  margin: 0 0 8px;
+}
+
+.carnet-first-category ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2;
+  column-gap: 20px;
+}
+
+.carnet-first {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  break-inside: avoid;
+  margin-bottom: 9px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.carnet-first.is-done {
+  color: var(--ink);
+}
+
+.carnet-first-mark {
+  width: 18px;
+  flex-shrink: 0;
+  text-align: center;
+  color: var(--gold);
+}
+
+.carnet-first-note {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---- Page 6 : stickers / timeline ---- */
+
+.carnet-sticker-grid {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.carnet-sticker-item {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 14px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: center;
+  background: var(--cream);
+}
+
+.carnet-sticker-item.is-locked {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
+.carnet-sticker-label {
+  font-weight: 700;
+  color: var(--forest-dark);
+  font-size: 13.5px;
+}
+
+.carnet-sticker-count {
+  font-size: 12px;
+}
+
+.carnet-sticker-state {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.carnet-timeline {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+}
+
+.carnet-milestone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.carnet-milestone-label {
+  font-weight: 700;
+  color: var(--forest-dark);
+}
+
+.carnet-milestone-year {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---- Page 7 : bilans / chapitres / envies ---- */
+
+.carnet-bilan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.carnet-wishes {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.carnet-wish {
+  padding: 10px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  display: grid;
+  gap: 4px;
+}
+
+/* ---- Page 8 : journal ---- */
+
+.carnet-journal-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+[data-carnet-panel]:not([data-carnet-js='on']) .carnet-journal-pager {
+  display: none;
+}
+
+.carnet-journal-pager-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Sans JS : toutes les pages du journal sont visibles. Avec JS : seule la courante. */
+.carnet-journal-page {
+  display: block;
+}
+
+.carnet-journal-page + .carnet-journal-page {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+[data-carnet-panel][data-carnet-js='on'] .carnet-journal-page {
+  display: none;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+[data-carnet-panel][data-carnet-js='on'] .carnet-journal-page.is-active {
+  display: block;
+}
+
+.carnet-journal-page-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+[data-carnet-panel][data-carnet-js='on'] .carnet-journal-page-label {
+  display: none;
+}
+
+.carnet-journal-entry {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 12px;
+  background: var(--paper);
+}
+
+.carnet-journal-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.carnet-journal-book {
+  margin: 4px 0;
+  font-size: 14px;
+}
+
+.carnet-journal-text {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-style: italic;
+}
+
+.carnet-rating {
+  font-size: 12.5px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.carnet-entry-full {
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+
+.carnet-entry-full summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.carnet-entry-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+/* ---- Page 10 : comparaisons ---- */
+
+.carnet-compare-card {
+  margin-bottom: 16px;
+}
+
+.carnet-diff-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  padding: 4px 0;
+}
+
+.carnet-diff-up {
+  color: var(--forest);
+  font-weight: 600;
+}
+
+.carnet-diff-down {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.carnet-records {
+  font-size: 13px;
+  line-height: 2;
+}
+
+/* ---- Pages 11-12 : presse / jury ---- */
+
+.carnet-press-list,
+.carnet-jury-books {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.carnet-press-item {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: grid;
+  gap: 4px;
+}
+
+.carnet-jury-group {
+  margin-bottom: 16px;
+}
+
+/* ---- Statut / noscript ---- */
+
+.carnet-status {
+  font-size: 12.5px;
+  color: var(--muted);
+  min-height: 1.2em;
+}
+
+.carnet-noscript {
+  margin-top: 12px;
+}
+
+/* ---- Responsive ---- */
+
+@media (max-width: 700px) {
+  .carnet-book {
+    padding: 20px 16px 22px 30px;
+  }
+
+  .carnet-page h3.handwritten {
+    font-size: 24px;
+  }
+
+  .carnet-nav {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .carnet-nav-center {
+    order: -1;
+    width: 100%;
+  }
+
+  .carnet-spread,
+  .carnet-bilan-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .carnet-first-category ul {
+    columns: 1;
+  }
+}
+
+@media print {
+  .carnet-nav,
+  .carnet-journal-pager,
+  .carnet-dots,
+  .carnet-toc {
+    display: none !important;
+  }
+
+  .carnet-page,
+  .carnet-journal-page {
+    display: block !important;
+  }
+}

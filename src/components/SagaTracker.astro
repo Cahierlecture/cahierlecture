@@ -1,0 +1,34 @@
+---
+import type { EvolvingLibraryProps } from '../utils/library-model';
+import { serializeLibraryProps } from '../utils/library-renderer';
+import { groupSagaBooks } from '../utils/reading-selectors';
+import { renderSagaTrackerHtml } from '../scripts/reading-trackers';
+import '../styles/reading-workspace.css';
+
+interface Props {
+  data: EvolvingLibraryProps;
+  headingId?: string;
+  shareData?: boolean;
+}
+
+const { data, headingId = `${data.instanceId}-sagas-title`, shareData = false } = Astro.props;
+// Tout le catalogue est regroupé par saga (types « tome » ou absent) ; le
+// script recalcule avec les statuts locaux après toute modification.
+const initialHtml = renderSagaTrackerHtml(groupSagaBooks(data.books));
+---
+<section
+  class="saga-tracker"
+  aria-labelledby={headingId}
+  data-saga-tracker
+  data-instance-id={data.instanceId}
+  data-library-props={shareData ? undefined : serializeLibraryProps(data)}
+>
+  <h3 id={headingId} class="reading-tracker-title">📗 Suivi des sagas</h3>
+  <p class="reading-tracker-intro">Chaque saga est suivie séparément : tomes du catalogue, total déclaré et lus distincts. Les tomes manquants sont signalés comme absents du catalogue.</p>
+  <div data-saga-root set:html={initialHtml}></div>
+  <p class="reading-tracker-status" data-saga-status role="status" aria-live="polite"></p>
+</section>
+<script>
+  import { initReadingTrackers } from '../scripts/reading-trackers';
+  initReadingTrackers();
+</script>

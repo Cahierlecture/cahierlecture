@@ -1,0 +1,48 @@
+---
+import type { AuthorEntry, BookEntry, ReviewEntry } from '../utils/content';
+import { selectBlackCardBooks, selectDuoBooks, selectIndieBook } from '../utils/editorial';
+import BlackCardPanel from './BlackCardPanel.astro';
+import DemoNotice from './DemoNotice.astro';
+import DuoPanel from './DuoPanel.astro';
+import IndiePanel from './IndiePanel.astro';
+import RitualPanel from './RitualPanel.astro';
+
+interface Props {
+  books: BookEntry[];
+  reviews: ReviewEntry[];
+  authorsById: Map<string, AuthorEntry>;
+  booksById: Map<string, BookEntry>;
+}
+const { books, reviews, authorsById, booksById } = Astro.props;
+const blackCardBooks = selectBlackCardBooks(books);
+const duoBooks = selectDuoBooks(books);
+const indieBook = selectIndieBook(books);
+const tabs = [
+  { href: '#carte-noire', label: 'Carte noire' },
+  { href: '#rituel', label: 'Le rituel' },
+  { href: '#duo', label: 'Duo du mois' },
+  { href: '#mois-inde', label: 'Mois de l’Indé' },
+];
+---
+<div class="editorial-discovery section" data-editorial-root>
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">À date fixe, à feuilleter</p>
+      <h2 id="editorial-title" class="handwritten">Les rendez-vous du cahier</h2>
+    </div>
+  </div>
+  <DemoNotice />
+  <nav class="shelf-tabs editorial-tabs" data-editorial-tabs aria-label="Rendez-vous éditoriaux">
+    {tabs.map((tab) => <a class="pill" href={tab.href} data-editorial-tab>{tab.label}</a>)}
+  </nav>
+  <div class="editorial-panels">
+    <BlackCardPanel books={blackCardBooks} authorsById={authorsById} />
+    <RitualPanel reviews={reviews.slice(0, 3)} booksById={booksById} authorsById={authorsById} />
+    <DuoPanel books={duoBooks} authorsById={authorsById} />
+    <IndiePanel book={indieBook} author={indieBook ? authorsById.get(indieBook.data.authorId) : undefined} />
+  </div>
+</div>
+<script>
+  import { initEditorialTabs } from '../scripts/editorial-tabs';
+  initEditorialTabs();
+</script>

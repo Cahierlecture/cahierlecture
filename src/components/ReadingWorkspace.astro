@@ -1,0 +1,73 @@
+---
+import type { EvolvingLibraryProps } from '../utils/library-model';
+import { serializeLibraryProps } from '../utils/library-renderer';
+import PublisherTracker from './PublisherTracker.astro';
+import SagaTracker from './SagaTracker.astro';
+import '../styles/reading-workspace.css';
+
+interface Props {
+  data: EvolvingLibraryProps;
+  shareData?: boolean;
+}
+
+const { data, shareData = false } = Astro.props;
+const instanceId = data.instanceId;
+// Onglets legacy de l'accueil, sans l'onglet communautaire « Clubs & défis ».
+const tabs = [
+  { key: 'library', hash: '#library', label: '📚 Ma bibliothèque' },
+  { key: 'carnet', hash: '#carnet', label: '📖 Carnet de lecture' },
+  { key: 'avis', hash: '#avis', label: '✍️ Mes avis' },
+  { key: 'sagas', hash: '#sagas', label: '📗 Suivi des sagas' },
+  { key: 'editors', hash: '#editors', label: '🏛️ Maisons d’édition' },
+  { key: 'stats', hash: '#stats', label: '📊 Statistiques' },
+] as const;
+const tabId = (key: string) => `${instanceId}-tab-${key}`;
+const panelId = (key: string) => `${instanceId}-panel-${key}`;
+---
+<div
+  class="reading-workspace section"
+  data-reading-workspace
+  data-instance-id={instanceId}
+  data-library-props={shareData ? undefined : serializeLibraryProps(data)}
+>
+  <nav class="shelf-tabs reading-workspace-tabs" data-workspace-tabs aria-label="Espaces du cahier de lecture">
+    {tabs.map((tab) => (
+      <a class="pill" id={tabId(tab.key)} href={`#${panelId(tab.key)}`} data-workspace-tab={tab.key} aria-controls={panelId(tab.key)}>{tab.label}</a>
+    ))}
+  </nav>
+  <div class="reading-workspace-panels" data-workspace-panels>
+    <section id={panelId('library')} data-workspace-panel="library" aria-labelledby={tabId('library')} class="reading-workspace-panel">
+      <slot name="library" />
+    </section>
+    <section id={panelId('carnet')} data-workspace-panel="carnet" aria-labelledby={tabId('carnet')} class="reading-workspace-panel">
+      <slot name="carnet" />
+    </section>
+    <section id={panelId('avis')} data-workspace-panel="avis" aria-labelledby={tabId('avis')} class="reading-workspace-panel">
+      {Astro.slots.has('avis') ? (
+        <slot name="avis" />
+      ) : (
+        <div class="card">
+          <h3 class="reading-tracker-title">✍️ Mes avis</h3>
+          <p>{data.reviews.length} avis sont référencés dans ce cahier.</p>
+          <p><a class="btn btn-ghost btn-sm" href="/bibliotheque/avis">Tous mes avis</a></p>
+        </div>
+      )}
+    </section>
+    <section id={panelId('sagas')} data-workspace-panel="sagas" aria-labelledby={tabId('sagas')} class="reading-workspace-panel">
+      <SagaTracker data={data} headingId={`${instanceId}-sagas-title`} shareData={true} />
+    </section>
+    <section id={panelId('editors')} data-workspace-panel="editors" aria-labelledby={tabId('editors')} class="reading-workspace-panel">
+      <PublisherTracker data={data} headingId={`${instanceId}-editors-title`} shareData={true} />
+    </section>
+    <section id={panelId('stats')} data-workspace-panel="stats" aria-labelledby={tabId('stats')} class="reading-workspace-panel">
+      <slot name="stats" />
+    </section>
+  </div>
+  <noscript>
+    <p class="evolving-local-warning">Sans JavaScript, tous les panneaux restent lisibles ci-dessus ; la navigation par onglets et le suivi local sont désactivés.</p>
+  </noscript>
+</div>
+<script>
+  import { initReadingWorkspaces } from '../scripts/reading-workspace';
+  initReadingWorkspaces();
+</script>

@@ -1,0 +1,15 @@
+---
+import { LEGACY_ICON_ART, type LegacyIconName } from '../generated/legacy-icons';
+
+interface Props {
+  name: LegacyIconName;
+  size?: number;
+}
+
+const { name, size = 30 } = Astro.props;
+const art = LEGACY_ICON_ART[name];
+if (!art) throw new Error(`Icône legacy inconnue : ${String(name)}`);
+const dimension = Number.isFinite(size) ? Math.max(1, Math.min(256, Math.round(size))) : 30;
+const svg = `<svg viewBox="0 0 48 48" width="${dimension}" height="${dimension}" style="overflow:visible;" aria-hidden="true" focusable="false"><ellipse cx="24" cy="26" rx="18" ry="16" fill="${art.wash}" opacity="0.55" filter="url(#wcBlur)"/>${art.fg}</svg>`;
+---
+<Fragment set:html={svg} />

@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { siteConfig } from '../site';
+import { isSafeHttpUrl } from '../utils/url';
+
+const requestType = Astro.url.searchParams.get('type');
+const authorRequest = requestType === 'auteur';
+const instagram = isSafeHttpUrl(siteConfig.social.instagramCahier) ? siteConfig.social.instagramCahier : '';
+const babelio = isSafeHttpUrl(siteConfig.social.babelio) ? siteConfig.social.babelio : '';
+const prestations = siteConfig.social.prestationsEnabled && isSafeHttpUrl(siteConfig.social.prestations)
+  ? siteConfig.social.prestations
+  : '';
+---
+<BaseLayout title="Contact" description="Les canaux réellement disponibles pour suivre Marine, proposer un livre indépendant ou la contacter.">
+  <PageHeader
+    eyebrow="Écrire à Marine"
+    title="Contact"
+    description="Cette prévisualisation ne contient aucun formulaire d’envoi. Utilise les canaux indiqués ci-dessous ; aucun message n’est enregistré par le site."
+  />
+
+  {authorRequest && (
+    <p class="validation-warning" role="note"><strong>Proposition auteur·rice :</strong> commence par lire la page Pépites, puis utilise le canal externe de ton choix. Aucune proposition n’est enregistrée automatiquement ici.</p>
+  )}
+
+  <div class="contact-layout">
+    <section class="card contact-aside" aria-labelledby="contact-pepites">
+      <h2 id="contact-pepites">Proposer un livre indépendant</h2>
+      <p>La page <strong>Pépites</strong> présente ce que Marine peut offrir : une chronique honnête et argumentée, des visuels et un relais éditorial lorsque les droits et accords sont validés.</p>
+      <p>Elle précise aussi les informations utiles à joindre et rappelle qu’aucune publication n’est garantie.</p>
+      <a class="button btn btn-primary" href="/pepites">Découvrir l’appel à textes Pépites →</a>
+    </section>
+
+    <aside class="card contact-aside" aria-labelledby="contact-channels">
+      <h2 id="contact-channels">Canaux disponibles</h2>
+      {instagram && (
+        <p><a class="text-link" href={instagram} target="_blank" rel="noopener noreferrer">Instagram — @cahierlecture →</a></p>
+      )}
+      {babelio && (
+        <p><a class="text-link" href={babelio} target="_blank" rel="noopener noreferrer">Babelio →</a></p>
+      )}
+      {prestations && (
+        <p><a class="text-link" href={prestations} target="_blank" rel="noopener noreferrer">Site des prestations de bêta-lecture →</a></p>
+      )}
+      <p class="review-meta">Les liens externes s’ouvrent sur le service concerné, avec ses propres règles de confidentialité. Ne partage pas de documents sensibles dans cette prévisualisation.</p>
+    </aside>
+  </div>
+
+  <p class="validation-warning section" role="note"><strong>Confidentialité :</strong> cette page ne collecte ni nom, ni adresse e-mail, ni message. Les préférences d’affichage restent uniquement dans ton navigateur, comme expliqué dans la politique de confidentialité.</p>
+</BaseLayout>

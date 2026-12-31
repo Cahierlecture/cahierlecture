@@ -1,0 +1,15 @@
+---
+import { siteConfig } from '../site';
+
+interface Props {
+  text?: string;
+  compact?: boolean;
+}
+const { text, compact = false } = Astro.props;
+const message = text ?? (compact
+  ? 'Sélection réelle issue du catalogue — calendrier et validation éditoriale en cours.'
+  : siteConfig.editorial.demoNotice);
+---
+<p class={compact ? 'demo-inline' : 'validation-warning editorial-demo-note'} role="note">
+  {compact ? message : <><strong>Prévisualisation éditoriale : </strong>{message}</>}
+</p>

@@ -1,0 +1,345 @@
+/* Compléments pour ContinueReading, ReadingWorkspace, PublisherTracker et
+   SagaTracker. Les classes legacy card/pill/cover/progressbar/statgrid et les
+   variables du design carnet/paper restent la base visuelle ; ces règles ne
+   font que composer la mise en page, sans débordement de 320 à 1280 px. */
+
+/* ---- ContinueReading ---- */
+.card.continue-reading {
+  display: block;
+}
+
+.continue-reading[hidden] {
+  display: none;
+}
+
+.continue-picker {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.continue-picker-label {
+  font-size: 11px;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.continue-picker select {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 14px;
+}
+
+.continue-body {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.continue-book {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.continue-infos {
+  flex: 1;
+  min-width: 0;
+}
+
+.continue-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.continue-title {
+  margin: 2px 0;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.continue-pause-alert {
+  margin: 2px 0;
+  font-size: 12px;
+  color: var(--red);
+  font-weight: 600;
+}
+
+.continue-author {
+  margin: 0 0 6px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.continue-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.continue-progress .progressbar {
+  flex: 1 1 120px;
+  width: auto;
+  max-width: 220px;
+  margin-top: 0;
+}
+
+.continue-progress-label {
+  font-size: 12px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.continue-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  flex: 0 1 auto;
+}
+
+.continue-abandon {
+  color: var(--red);
+}
+
+.continue-status {
+  margin: 8px 0 0;
+  min-height: 1.2em;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+/* ---- ReadingWorkspace ---- */
+.reading-workspace-tabs {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.reading-workspace-panels,
+.reading-workspace-panel {
+  min-width: 0;
+}
+
+.reading-workspace-panel[hidden] {
+  display: none;
+}
+
+/* ---- Trackers (Maisons d'édition / Suivi des sagas) ---- */
+.reading-tracker-title {
+  margin: 0 0 4px;
+  color: var(--forest-dark);
+  overflow-wrap: anywhere;
+}
+
+.reading-tracker-intro {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.reading-tracker-search {
+  margin-bottom: 16px;
+}
+
+.reading-tracker-search input {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.reading-tracker-status {
+  margin: 8px 0 0;
+  min-height: 1.2em;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.reading-tracker-empty {
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+
+.reading-tracker-warning {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--red);
+  font-weight: 600;
+}
+
+.tracker-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  background: var(--cream-2);
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.tracker-status-read {
+  background: var(--forest);
+  color: #fff;
+  border-color: transparent;
+}
+
+.tracker-status-reading {
+  background: var(--gold-soft);
+  color: var(--forest-dark);
+  border-color: transparent;
+}
+
+.tracker-status-abandoned {
+  background: var(--red);
+  color: #fff;
+  border-color: transparent;
+}
+
+.tracker-status-none {
+  opacity: .75;
+}
+
+.publisher-groups,
+.saga-groups {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+}
+
+.saga-groups {
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+}
+
+.publisher-group,
+.saga-group {
+  min-width: 0;
+}
+
+.publisher-group-name,
+.saga-group-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.publisher-books,
+.saga-books {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.publisher-book,
+.saga-book {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 13.5px;
+  min-width: 0;
+}
+
+.publisher-book a,
+.saga-book a {
+  overflow-wrap: anywhere;
+}
+
+.publisher-book-author {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.saga-progress-label {
+  margin: 6px 0 4px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.saga-progressbar {
+  width: 100%;
+  max-width: 340px;
+}
+
+.saga-tome {
+  color: var(--ink-soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---- Responsive : 768 px (tablette/mobile legacy) ---- */
+@media (max-width: 768px) {
+  .continue-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .continue-book {
+    flex: 1 1 auto;
+  }
+
+  .continue-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .continue-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .continue-progress .progressbar {
+    max-width: none;
+  }
+}
+
+/* ---- Sécurité 320 px : aucun débordement horizontal ---- */
+@media (max-width: 380px) {
+  .continue-book {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .continue-cover {
+    margin: 0 auto;
+  }
+
+  .continue-progress {
+    justify-content: center;
+  }
+
+  .continue-progress-label {
+    white-space: normal;
+  }
+}
+
+/* ---- Grand écran : 1280 px et plus ---- */
+@media (min-width: 1280px) {
+  .publisher-groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .saga-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

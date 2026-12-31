@@ -1,0 +1,86 @@
+---
+import { render } from 'astro:content';
+import type { ReviewEntry } from '../../utils/content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Cover from '../../components/Cover.astro';
+import Rating from '../../components/Rating.astro';
+import ShareButton from '../../components/ShareButton.astro';
+import SocialShare from '../../components/SocialShare.astro';
+import VisitorShare from '../../components/VisitorShare.astro';
+import { getContentMaps } from '../../utils/collections';
+import { authorUrl, bookUrl, reviewTitle } from '../../utils/content';
+import { formatDate } from '../../utils/dates';
+import { excerpt, plainText } from '../../utils/text';
+import { bookSocialPath } from '../../utils/social-paths';
+
+interface Props { review: ReviewEntry }
+export async function getStaticPaths() {
+  const { reviews } = await getContentMaps();
+  return reviews.map((review) => ({ params: { slug: review.data.slug }, props: { review } }));
+}
+
+const { review } = Astro.props;
+const { Content } = await render(review);
+const { booksById, authorsById } = await getContentMaps();
+const book = booksById.get(review.data.bookId);
+const author = book ? authorsById.get(book.data.authorId) : undefined;
+const title = reviewTitle(review, book);
+const description = excerpt(plainText(review.body), 180);
+const canonical = new URL(`/avis/${review.data.slug}`, Astro.site ?? Astro.url.origin).href;
+const socialImage = book?.data.ogImage ?? book?.data.cover;
+const socialImageIsOg = Boolean(book?.data.ogImage);
+---
+<BaseLayout
+  title={title}
+  description={description}
+  image={socialImage}
+  imageWidth={socialImageIsOg ? 1200 : 600}
+  imageHeight={socialImageIsOg ? 630 : 900}
+  type="article"
+  noindex={review.data.draft}
+>
+  <article itemscope itemtype="https://schema.org/Review">
+    <div class="card detail-layout">
+      {book && <div class="detail-cover"><Cover book={book} loading="eager" sizes="(max-width: 760px) 65vw, 280px" /></div>}
+      <div class="detail-content">
+        <p class="eyebrow">Mon avis de lectrice</p>
+        <h1 itemprop="name">{title}</h1>
+        {book && (
+          <p class="review-book" itemprop="itemReviewed" itemscope itemtype="https://schema.org/Book">
+            Livre : <a href={bookUrl(book.data.slug)} itemprop="url"><span itemprop="name">{book.data.title}</span></a>
+            {author && <> — <a href={authorUrl(author.data.slug)}>{author.data.name}</a></>}
+          </p>
+        )}
+        <p>Par <span itemprop="author" itemscope itemtype="https://schema.org/Person"><span itemprop="name">Marine</span></span></p>
+        {review.data.publishedAt && <p class="review-meta">Publié le <time itemprop="datePublished" datetime={review.data.publishedAt}>{formatDate(review.data.publishedAt)}</time></p>}
+        {review.data.readAt && <p class="review-meta">Lu le <time datetime={review.data.readAt}>{formatDate(review.data.readAt)}</time></p>}
+        {!review.data.publishedAt && !review.data.readAt && <p class="review-meta">Date de publication non renseignée</p>}
+        {review.data.rating !== undefined && (
+          <div itemprop="reviewRating" itemscope itemtype="https://schema.org/Rating">
+            <meta itemprop="bestRating" content="5" />
+            <meta itemprop="ratingValue" content={String(review.data.rating)} />
+            <Rating rating={review.data.rating} />
+          </div>
+        )}
+        <div class="hero-actions">
+          {book && <ShareButton url={canonical} title={title} />}
+          {book && <SocialShare squareUrl={bookSocialPath(book.data.slug, 'square')} storyUrl={bookSocialPath(book.data.slug, 'story')} demo={review.data.demo || book.data.demo} />}
+          {book && <a class="button btn btn-ghost" href={bookUrl(book.data.slug)}>Voir la fiche du livre</a>}
+        </div>
+        <div class="prose" itemprop="reviewBody">
+          <Content />
+        </div>
+        <footer class="section">
+          {review.data.gift && <p class="tag chip">Livre offert</p>}
+          {review.data.servicePress && <p class="tag chip">Service presse</p>}
+          {book && author && <p><a class="text-link" href={authorUrl(author.data.slug)}>Découvrir les autres livres de {author.data.name} →</a></p>}
+        </footer>
+      </div>
+    </div>
+  </article>
+  <VisitorShare
+    url={canonical}
+    title={`${title} | Mon cahier lecture`}
+    description={description}
+  />
+</BaseLayout>

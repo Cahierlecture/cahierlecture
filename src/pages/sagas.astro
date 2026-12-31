@@ -1,0 +1,234 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Cover from '../components/Cover.astro';
+import Rating from '../components/Rating.astro';
+import { getContentMaps } from '../utils/collections';
+import { authorUrl, bookUrl, reviewUrl } from '../utils/content';
+import type { BookEntry } from '../utils/content';
+
+const { books, authorsById, reviewsByBookId } = await getContentMaps();
+
+// Regrouper les livres par saga (clé normalisée anti-doublons)
+function sagaKey(name: string): string {
+  return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+// Extraire un numéro de tome (« 2 », « Tome 2 », « 2.5 »…)
+function tomeNumber(tome?: string): number | null {
+  if (!tome) return null;
+  const match = tome.replace(',', '.').match(/\d+(\.\d+)?/);
+  return match ? parseFloat(match[0]) : null;
+}
+
+interface SagaGroup {
+  name: string;
+  status: 'ongoing' | 'completed' | 'unknown';
+  total?: string;
+  books: BookEntry[];
+}
+
+const groups = new Map<string, SagaGroup>();
+for (const book of books) {
+  const saga = book.data.saga;
+  if (!saga?.name) continue;
+  const key = sagaKey(saga.name);
+  const group = groups.get(key) ?? {
+    name: saga.name,
+    status: saga.status ?? 'unknown',
+    total: saga.total,
+    books: [],
+  };
+  if (saga.name.length > group.name.length) group.name = saga.name;
+  if (saga.status && saga.status !== 'unknown') group.status = saga.status;
+  if (saga.total && !group.total) group.total = saga.total;
+  group.books.push(book);
+  groups.set(key, group);
+}
+
+const sagas = [...groups.values()]
+  .map((group) => ({
+    ...group,
+    books: [...group.books].sort((a, b) => {
+      const ta = tomeNumber(a.data.saga?.tome);
+      const tb = tomeNumber(b.data.saga?.tome);
+      if (ta !== null && tb !== null && ta !== tb) return ta - tb;
+      if (ta !== null && tb === null) return -1;
+      if (ta === null && tb !== null) return 1;
+      return a.data.title.localeCompare(b.data.title, 'fr');
+    }),
+  }))
+  .sort((a, b) => b.books.length - a.books.length || a.name.localeCompare(b.name, 'fr'));
+
+const STATUS_LABELS = {
+  ongoing: '⏳ Saga en cours',
+  completed: '✅ Saga terminée',
+  unknown: '',
+} as const;
+
+const ratingOf = (book: BookEntry) => {
+  const reviews = reviewsByBookId.get(book.data.id) ?? [];
+  return reviews.find((r) => r.data.rating !== undefined && r.data.rating > 0);
+};
+---
+
+<BaseLayout
+  title="Les sagas du cahier"
+  description="Toutes les sagas de la bibliothèque, tome par tome, dans l'ordre de lecture : de quoi savoir par où commencer et ce qui reste à lire."
+>
+  <PageHeader
+    eyebrow="Tome par tome"
+    title="Les sagas du cahier"
+    description={`${sagas.length} saga${sagas.length > 1 ? 's' : ''} suivie${sagas.length > 1 ? 's' : ''} dans le cahier, rembobinées dans l'ordre des tomes. Parfait pour savoir par où commencer… ou ce qu'il te reste à lire !`}
+  />
+
+  <section class="section">
+    <div class="sagas-list">
+      {sagas.map((saga) => (
+        <article class="card saga-card">
+          <header class="saga-header">
+            <h2>{saga.name}</h2>
+            <div class="saga-meta">
+              <span class="saga-count">
+                {saga.books.length} tome{saga.books.length > 1 ? 's' : ''} dans le cahier
+                {saga.total ? ` sur ${saga.total} publié${Number(saga.total) > 1 ? 's' : ''}` : ''}
+              </span>
+              {STATUS_LABELS[saga.status] && <span class="saga-status">{STATUS_LABELS[saga.status]}</span>}
+            </div>
+          </header>
+          <ol class="saga-tomes">
+            {saga.books.map((book) => {
+              const author = authorsById.get(book.data.authorId);
+              const review = ratingOf(book);
+              return (
+                <li class="saga-tome">
+                  <a class="tome-cover" href={bookUrl(book.data.slug)} tabindex="-1" aria-hidden="true">
+                    <Cover book={book} sizes="46px" />
+                  </a>
+                  <div class="tome-body">
+                    <p class="tome-line">
+                      {book.data.saga?.tome && <span class="tome-number">Tome {book.data.saga.tome} — </span>}
+                      <a href={bookUrl(book.data.slug)}>{book.data.title}</a>
+                    </p>
+                    {author && <p class="tome-author"><a href={authorUrl(author.data.slug)}>{author.data.name}</a></p>}
+                    {review && <Rating rating={review.data.rating} />}
+                  </div>
+                  {review && <a class="btn btn-ghost btn-sm tome-link" href={reviewUrl(review.data.slug)}>Mon avis →</a>}
+                </li>
+              );
+            })}
+          </ol>
+        </article>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .sagas-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .saga-card {
+    padding: 22px 24px;
+  }
+  .saga-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    border-bottom: 1px solid var(--line, #e5dcc8);
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .saga-header h2 {
+    margin: 0;
+    font-size: 24px;
+    color: var(--forest-dark);
+  }
+  .saga-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .saga-status {
+    font-weight: 600;
+  }
+  .saga-tomes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .saga-tome {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .tome-cover {
+    width: 42px;
+    flex-shrink: 0;
+    display: block;
+  }
+  .tome-cover :global(.cover) {
+    width: 42px;
+    height: 63px;
+    font-size: 7px;
+  }
+  .tome-cover :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tome-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .tome-line {
+    margin: 0;
+    font-size: 15.5px;
+  }
+  .tome-line a {
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .tome-line a:hover {
+    text-decoration: underline;
+  }
+  .tome-number {
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .tome-author {
+    margin: 0 0 2px;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .tome-author a {
+    color: inherit;
+  }
+  .tome-body :global(.rating) {
+    margin: 0;
+    font-size: 12.5px;
+  }
+  .tome-link {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    .saga-tome {
+      flex-wrap: wrap;
+    }
+    .tome-link {
+      width: 100%;
+      text-align: center;
+    }
+  }
+</style>

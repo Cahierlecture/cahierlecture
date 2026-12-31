@@ -1,0 +1,136 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Cover from '../../components/Cover.astro';
+import { getContentMaps } from '../../utils/collections';
+import { publisherSlug, publisherUrl, publisherKey } from '../../utils/content';
+import type { BookEntry } from '../../utils/content';
+
+const { books, reviewsByBookId } = await getContentMaps();
+
+// Grouper les livres par éditeur (clé normalisée anti-doublons)
+interface PublisherGroup {
+  name: string;
+  books: BookEntry[];
+  ratings: number[];
+}
+const byPublisher = new Map<string, PublisherGroup>();
+for (const book of books) {
+  const pub = book.data.publisher?.trim();
+  if (!pub) continue;
+  const key = publisherKey(pub);
+  const entry = byPublisher.get(key) ?? { name: pub, books: [], ratings: [] };
+  entry.books.push(book);
+  if (pub.length > entry.name.length) entry.name = pub;
+  for (const review of reviewsByBookId.get(book.data.id) ?? []) {
+    if (review.data.rating !== undefined && review.data.rating > 0) entry.ratings.push(review.data.rating);
+  }
+  byPublisher.set(key, entry);
+}
+
+const publishers = [...byPublisher.values()]
+  .map((group) => {
+    const average = group.ratings.length
+      ? group.ratings.reduce((sum, r) => sum + r, 0) / group.ratings.length
+      : null;
+    // Couvertures des mieux notés en premier
+    const covers = [...group.books]
+      .sort((a, b) => {
+        const ra = reviewsByBookId.get(a.data.id)?.[0]?.data.rating ?? 0;
+        const rb = reviewsByBookId.get(b.data.id)?.[0]?.data.rating ?? 0;
+        return rb - ra;
+      })
+      .slice(0, 4);
+    return { name: group.name, count: group.books.length, average, covers, slug: publisherSlug(group.name) };
+  })
+  .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'fr'));
+---
+
+<BaseLayout
+  title="Les maisons d'édition"
+  description="Toutes les maisons d'édition présentes dans Mon cahier lecture, avec le nombre de livres chroniqués et la note moyenne de mes chroniques pour chacune."
+>
+  <PageHeader
+    eyebrow="Par maison d'édition"
+    title="Les éditeurs du cahier"
+    description={`${publishers.length} maison${publishers.length > 1 ? 's' : ''} d'édition représentée${publishers.length > 1 ? 's' : ''} dans le cahier, avec mes livres et ma note moyenne pour chacune. Clique pour découvrir leurs livres.`}
+  />
+
+  <section class="section">
+    <div class="publisher-grid">
+      {publishers.map((pub) => (
+        <a class="publisher-card card" href={publisherUrl(pub.slug)}>
+          <span class="publisher-name">{pub.name}</span>
+          <span class="publisher-count">{pub.count} livre{pub.count > 1 ? 's' : ''}</span>
+          {pub.average !== null && (
+            <span class="publisher-rating">★ {pub.average.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}/5 de note moyenne</span>
+          )}
+          {pub.covers.length > 0 && (
+            <span class="publisher-covers" aria-hidden="true">
+              {pub.covers.map((book) => (
+                <span class="publisher-cover">
+                  <Cover book={book} sizes="44px" />
+                </span>
+              ))}
+            </span>
+          )}
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .publisher-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .publisher-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px 20px;
+    text-decoration: none;
+    color: var(--ink);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .publisher-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  }
+  .publisher-name {
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--forest-dark);
+  }
+  .publisher-count {
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .publisher-rating {
+    font-size: 13px;
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .publisher-covers {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .publisher-cover {
+    width: 40px;
+    display: block;
+  }
+  .publisher-cover :global(.cover) {
+    width: 40px;
+    height: 60px;
+    font-size: 6px;
+    border-radius: 3px;
+  }
+  .publisher-cover :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

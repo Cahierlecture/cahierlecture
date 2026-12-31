@@ -1,0 +1,40 @@
+---
+import type { AuthorEntry, BookEntry } from '../utils/content';
+import { authorUrl, bookUrl } from '../utils/content';
+import { siteConfig } from '../site';
+import { bookBadgePath, editorialSocialPath } from '../utils/social-paths';
+import Cover from './Cover.astro';
+import DemoNotice from './DemoNotice.astro';
+import SocialShare from './SocialShare.astro';
+
+interface Props {
+  book?: BookEntry;
+  author?: AuthorEntry;
+}
+const { book, author } = Astro.props;
+const indie = siteConfig.editorial.indie;
+---
+<section id="mois-inde" class="card indie-month-card" data-editorial-panel aria-labelledby="mois-inde-title">
+  <p class="eyebrow">Talents indépendants</p>
+  <h2 id="mois-inde-title" class="handwritten">{indie.title}</h2>
+  <p class="ritual-schedule">{indie.schedule}</p>
+  <p>{indie.description}</p>
+  <DemoNotice compact />
+  {book ? (
+    <div class="indie-month-grid">
+      <a class="indie-month-cover" href={bookUrl(book.data.slug)} tabindex="-1" aria-hidden="true"><Cover book={book} loading="eager" /></a>
+      <div>
+        <h3><a href={bookUrl(book.data.slug)}>{book.data.title}</a></h3>
+        {author && <p><a href={authorUrl(author.data.slug)}>{author.data.name}</a></p>}
+        <p class="review-meta">{book.data.genres.join(' · ')}</p>
+        <p><a class="text-link" href={bookUrl(book.data.slug)}>Découvrir le livre et sa chronique{book.data.authorNote ? ', ainsi que le mot de l’auteur·rice' : ''} →</a></p>
+      </div>
+    </div>
+  ) : <p>Aucun livre auto-édité n’alimente encore cette trame mensuelle.</p>}
+  <SocialShare
+    squareUrl={editorialSocialPath('mois-inde', 'square')}
+    storyUrl={editorialSocialPath('mois-inde', 'story')}
+    badgeUrl={book?.data.recommendationBadge ? bookBadgePath(book.data.slug) : undefined}
+    demo={book ? Boolean(book.data.demo) || !siteConfig.editorialValidated : true}
+  />
+</section>

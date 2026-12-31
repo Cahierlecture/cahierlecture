@@ -1,0 +1,224 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContinueReading from '../components/ContinueReading.astro';
+import EditorialTabs from '../components/EditorialTabs.astro';
+import EvolvingLibrary from '../components/EvolvingLibrary.astro';
+import CarnetPanel from '../components/CarnetPanel.astro';
+import HomeFaq from '../components/HomeFaq.astro';
+import HomeReviewItem from '../components/HomeReviewItem.astro';
+import ReadingWorkspace from '../components/ReadingWorkspace.astro';
+import StatisticsPanel from '../components/StatisticsPanel.astro';
+import { getContentMaps } from '../utils/collections';
+import { getEvolvingLibraryData } from '../utils/evolving-library-data';
+import { serializeLibraryProps } from '../utils/library-renderer';
+import { siteConfig } from '../site';
+import { isSafeHttpUrl } from '../utils/url';
+import { bookUrl, reviewUrl } from '../utils/content';
+import { formatDate } from '../utils/dates';
+
+const { books, reviews, authorsById, booksById } = await getContentMaps();
+const latestReviews = reviews.slice(0, 3);
+
+// Nouveautés : derniers avis publiés + derniers livres ajoutés
+const recentReviews = [...reviews]
+  .filter((r) => !r.data.draft)
+  .sort((a, b) => {
+    const dateA = a.data.publishedAt ?? a.data.readAt ?? '';
+    const dateB = b.data.publishedAt ?? b.data.readAt ?? '';
+    return dateB.localeCompare(dateA);
+  })
+  .slice(0, 4);
+
+const evolvingLibrary = getEvolvingLibraryData({ books, reviews, authorsById }, 'home-library', 'read');
+const continueData = { ...evolvingLibrary, instanceId: 'home-continue' };
+const workspaceData = { ...evolvingLibrary, instanceId: 'home-workspace' };
+const carnetData = { ...evolvingLibrary, instanceId: 'home-carnet' };
+const statisticsData = { ...evolvingLibrary, instanceId: 'home-stats' };
+---
+<BaseLayout title="Polars, thrillers, romans contemporains et feel-good" description={siteConfig.description}>
+  <section class="pageheader" id="homePageheader" aria-labelledby="home-title">
+    <div>
+      <p class="eyebrow">Le cahier de lecture de Marine</p>
+      <h1 id="home-title">Bonjour 🌿</h1>
+      <p class="home-subtitle">Que veux-tu lire aujourd’hui ?</p>
+      <p class="home-positioning">{siteConfig.positioning}</p>
+    </div>
+    {isSafeHttpUrl(siteConfig.social.instagramCahier) && (
+      <a class="instagram-pill" href={siteConfig.social.instagramCahier} target="_blank" rel="noopener noreferrer" aria-label="Suivre @cahierlecture sur Instagram">
+        <span class="instagram-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="#fff"/></svg>
+        </span>
+        <span>
+          <span class="instagram-label">Suivez-nous sur Instagram</span>
+          <span class="instagram-handle">@cahierlecture</span>
+        </span>
+      </a>
+    )}
+  </section>
+
+  {/* Bandeau Nouveautés — visible immédiatement pour les visiteurs réguliers */}
+  {recentReviews.length > 0 && (
+    <section class="card stitched section news-banner" aria-labelledby="news-title">
+      <div class="news-banner-heading">
+        <h2 id="news-title" class="handwritten" style="font-size:26px; margin:0;">✨ Nouveautés sur le cahier</h2>
+        <a class="text-link" href="/bibliotheque/avis">Tous les avis →</a>
+      </div>
+      <div class="news-banner-grid">
+        {recentReviews.map((review) => {
+          const book = booksById.get(review.data.bookId);
+          const author = book ? authorsById.get(book.data.authorId) : undefined;
+          const date = review.data.publishedAt ?? review.data.readAt;
+          return (
+            <a class="news-item" href={reviewUrl(review.data.slug)}>
+              {book?.data.cover && (
+                <img class="news-item-cover" src={book.data.cover} alt="" loading="lazy" />
+              )}
+              <div class="news-item-info">
+                <strong class="news-item-title">{book?.data.title ?? 'Livre'}</strong>
+                <span class="news-item-author">{author?.data.name ?? ''}</span>
+                {review.data.rating !== undefined && (
+                  <span class="news-item-rating">{'★'.repeat(Math.round(review.data.rating))}{'☆'.repeat(5 - Math.round(review.data.rating))}</span>
+                )}
+                {date && <span class="news-item-date">{formatDate(date)}</span>}
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  )}
+
+  {/* Une seule sérialisation du catalogue est partagée par tous les panneaux. */}
+  <div class="reading-home" data-library-props={serializeLibraryProps(evolvingLibrary)}>
+    <ContinueReading data={continueData} shareData={true} />
+    <ReadingWorkspace data={workspaceData} shareData={true}>
+      <EvolvingLibrary slot="library" data={evolvingLibrary} shareData={true} />
+      <CarnetPanel slot="carnet" data={carnetData} reviews={reviews} shareData={true} />
+
+      <section slot="avis" aria-labelledby="publications-title">
+        <div class="home-publications-heading">
+          <h2 class="handwritten" id="publications-title" style="font-size:32px;">📝 Mes publications</h2>
+          <a class="btn btn-ghost btn-sm" href="/bibliotheque/avis">Tous mes avis</a>
+        </div>
+        <div class="carnet-book feed-book">
+          <div class="carnet-page">
+            <div class="home-carnet-intro">
+              <div>
+                <p>Retrouve mes coups de cœur, mes avis et les livres qui ont marqué mes lectures, sans compte et sans parcours compliqué.</p>
+                <div class="hero-actions">
+                  <a class="button btn btn-primary" href="/bibliotheque/avis">Découvrir mes avis</a>
+                  <a class="button btn btn-ghost" href="/bibliotheque">Parcourir la bibliothèque</a>
+                </div>
+              </div>
+              <form class="searchbar home-search" action="/decouverte" method="get" role="search">
+                <div class="field">
+                  <label class="sr-only" for="home-search">Titre, auteur ou genre</label>
+                  <input id="home-search" name="q" type="search" placeholder="Ex. ténèbres, Thilliez…" maxlength="100" required />
+                </div>
+                <button class="button btn btn-primary" type="submit">Rechercher</button>
+              </form>
+            </div>
+            {latestReviews.map((review) => {
+              const book = booksById.get(review.data.bookId);
+              return <HomeReviewItem review={review} book={book} author={book ? authorsById.get(book.data.authorId) : undefined} />;
+            })}
+          </div>
+          <div class="carnet-nav">
+            <a class="btn btn-ghost btn-sm" href="/bibliotheque">◀ La bibliothèque</a>
+            <div class="carnet-nav-label">Les derniers mots laissés dans le carnet</div>
+            <a class="btn btn-ghost btn-sm" href="/bibliotheque/avis">Tous les avis ▶</a>
+          </div>
+        </div>
+      </section>
+
+      <StatisticsPanel slot="stats" data={statisticsData} shareData={true} />
+    </ReadingWorkspace>
+  </div>
+
+  <EditorialTabs books={books} reviews={reviews} authorsById={authorsById} booksById={booksById} />
+
+  {siteConfig.social.prestationsEnabled && (
+    <aside class="card stitched beta-card section" aria-labelledby="beta-title">
+      <p class="eyebrow">En dehors de ce cahier</p>
+      <h2 id="beta-title" class="handwritten">Bêta-lecture</h2>
+      <p>Je propose aussi un accompagnement discret de bêta-lecture. Cette activité est présentée séparément, sans tarifs sur ce site de lectures.</p>
+      <div class="hero-actions">
+        {isSafeHttpUrl(siteConfig.social.instagramChapitre) && <a class="text-link" href={siteConfig.social.instagramChapitre} target="_blank" rel="noopener noreferrer">@chapitrepremier_ sur Instagram →</a>}
+        {isSafeHttpUrl(siteConfig.social.prestations) && <a class="text-link" href={siteConfig.social.prestations} target="_blank" rel="noopener noreferrer">Site de prestations →</a>}
+      </div>
+    </aside>
+  )}
+
+  <HomeFaq />
+</BaseLayout>
+
+<style>
+  /* Bandeau Nouveautés */
+  .news-banner {
+    margin: 20px 0;
+    padding: 20px 24px;
+  }
+  .news-banner-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .news-banner-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .news-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--cream-2);
+    text-decoration: none;
+    color: var(--ink);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .news-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  .news-item-cover {
+    width: 44px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 6px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  }
+  .news-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .news-item-title {
+    font-size: 13.5px;
+    color: var(--forest-dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .news-item-author {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .news-item-rating {
+    font-size: 12px;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+  .news-item-date {
+    font-size: 11px;
+    color: var(--ink-soft);
+    opacity: 0.7;
+  }
+</style>

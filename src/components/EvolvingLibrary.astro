@@ -1,0 +1,46 @@
+---
+import type { EvolvingLibraryProps } from '../utils/library-model';
+import { HOME_LIBRARIES } from '../utils/library-model';
+import {
+  defaultLibraryUi,
+  renderEvolvingLibrary,
+  serializeLibraryProps,
+} from '../utils/library-renderer';
+
+interface Props {
+  data: EvolvingLibraryProps;
+  title?: string;
+  description?: string;
+  shareData?: boolean;
+}
+
+const {
+  data,
+  title = '📚 Ma bibliothèque',
+  description = 'Votre étagère personnelle, vos livres lus, votre PAL et les souvenirs qui apparaissent au fil de vos lectures.',
+  shareData = false,
+} = Astro.props;
+const headingId = `${data.instanceId}-title`;
+const defaultTab = Math.max(0, HOME_LIBRARIES.findIndex((library) => library.key === data.defaultTab));
+const initial = renderEvolvingLibrary(data, {}, defaultLibraryUi(defaultTab), new Date(), 1280);
+---
+<section
+  class="evolving-library section"
+  aria-labelledby={headingId}
+  data-evolving-library
+  data-instance-id={data.instanceId}
+  data-library-props={shareData ? undefined : serializeLibraryProps(data)}
+>
+  <div class="evolving-library-heading">
+    <h2 id={headingId}>{title}</h2>
+    <p>{description}</p>
+  </div>
+  <div data-library-root set:html={initial.html}></div>
+  <noscript>
+    <p class="evolving-local-warning">Sans JavaScript, seule la première étagère est visible et les modifications locales sont désactivées. <a href="/bibliotheque">Le catalogue complet reste accessible ici</a>.</p>
+  </noscript>
+</section>
+<script>
+  import { initEvolvingLibraries } from '../scripts/evolving-library';
+  initEvolvingLibraries();
+</script>

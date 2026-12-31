@@ -1,0 +1,177 @@
+---
+// Recommandations par catégorie : « Si tu as aimé ce livre… »
+// 7 axes de similarité : ambiance, thèmes, style, personnages, intrigue, auteur, émotions.
+import type { BookEntry } from '../utils/content';
+import type { EvolvingBook } from '../utils/library-model';
+import BookCard from './BookCard.astro';
+import { bookUrl } from '../utils/content';
+
+interface Props {
+  book: BookEntry;
+  evolvingBook: EvolvingBook;
+  allBooks: BookEntry[];
+  evolvingById: Map<string, EvolvingBook>;
+  authorsById: Map<string, any>;
+}
+
+const { book, evolvingBook, allBooks, evolvingById, authorsById } = Astro.props;
+
+// --- Helpers de normalisation ---
+function norm(str: string): string {
+  return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
+function normList(list: string[] | undefined): string[] {
+  return (list ?? []).map(norm).filter(Boolean);
+}
+
+// --- Données du livre courant ---
+const myGenres = normList(book.data.genres);
+const myAuthorId = book.data.authorId;
+const myAmbience = norm(book.data.ambience ?? '');
+const myReading = book.data.reading;
+const myEntry = evolvingBook.entryDetails;
+
+const myThemes = norm(myReading?.themes ?? '');
+const myUnivers = normList(myReading?.univers);
+const myStructure = normList(myReading?.structure);
+const myPersonnages = normList([...(myReading?.personnages ?? []), ...(myEntry?.characters ?? [])]);
+const myEmotions = normList([...(myReading?.emotions ?? []), ...(myEntry?.emotions ?? [])]);
+const myAmbianceRoman = norm(myReading?.ambianceRoman ?? '');
+const myAmbianceLecture = norm(myEntry?.ambiance ?? '');
+const myEcriture = myEntry?.subRatings?.ecriture;
+const myRythmeRoman = norm(myReading?.rythmeRoman ?? '');
+
+// --- Fonction de scoring par catégorie ---
+interface ScoredBook {
+  book: BookEntry;
+  score: number;
+}
+
+function scoreBooks(scorer: (candidate: BookEntry, ev: EvolvingBook) => number): ScoredBook[] {
+  return allBooks
+    .filter((b) => b.data.id !== book.data.id)
+    .map((b) => ({
+      book: b,
+      score: scorer(b, evolvingById.get(b.data.id)!),
+    }))
+    .filter((s) => s.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+}
+
+// 1. Ambiance similaire
+function scoreAmbiance(candidate: BookEntry, ev: EvolvingBook): number {
+  let score = 0;
+  const cAmbience = norm(candidate.data.ambience ?? '');
+  const cReading = candidate.data.reading;
+  const cAmbianceRoman = norm(cReading?.ambianceRoman ?? '');
+  const cAmbianceLecture = norm(ev.entryDetails?.ambiance ?? '');
+
+  if (myAmbience && cAmbience === myAmbience) score += 3;
+  if (myAmbianceRoman && cAmbianceRoman === myAmbianceRoman) score += 2;
+  if (myAmbianceLecture && cAmbianceLecture === myAmbianceLecture) score += 2;
+  return score;
+}
+
+// 2. Mêmes thèmes
+function scoreThemes(candidate: BookEntry): number {
+  const cThemes = norm(candidate.data.reading?.themes ?? '');
+  if (!myThemes || !cThemes) return 0;
+  // Compter les mots-clés communs (mots de plus de 4 lettres)
+  const myWords = new Set(myThemes.split(/[\s,;]+/).filter((w) => w.length > 4));
+  const cWords = cThemes.split(/[\s,;]+/).filter((w) => w.length > 4);
+  const common = cWords.filter((w) => myWords.has(w));
+  return common.length * 2;
+}
+
+// 3. Style d'écriture comparable
+function scoreStyle(candidate: BookEntry, ev: EvolvingBook): number {
+  let score = 0;
+  const cEcriture = ev.entryDetails?.subRatings?.ecriture;
+  const cRythmeRoman = norm(candidate.data.reading?.rythmeRoman ?? '');
+
+  // Note d'écriture proche (écart ≤ 1)
+  if (myEcriture && cEcriture && Math.abs(myEcriture - cEcriture) <= 1) score += 2;
+  // Même rythme de roman
+  if (myRythmeRoman && cRythmeRoman === myRythmeRoman) score += 2;
+  return score;
+}
+
+// 4. Même type de personnages
+function scorePersonnages(candidate: BookEntry, ev: EvolvingBook): number {
+  const cPersonnages = normList([
+    ...(candidate.data.reading?.personnages ?? []),
+    ...(ev.entryDetails?.characters ?? []),
+  ]);
+  const common = myPersonnages.filter((p) => cPersonnages.includes(p));
+  return common.length * 3;
+}
+
+// 5. Intrigue similaire
+function scoreIntrigue(candidate: BookEntry): number {
+  let score = 0;
+  const cStructure = normList(candidate.data.reading?.structure);
+  const cGenres = normList(candidate.data.genres);
+  const cUnivers = normList(candidate.data.reading?.univers);
+
+  const commonStructure = myStructure.filter((s) => cStructure.includes(s));
+  score += commonStructure.length * 3;
+
+  const commonGenres = myGenres.filter((g) => cGenres.includes(g));
+  score += commonGenres.length * 2;
+
+  const commonUnivers = myUnivers.filter((u) => cUnivers.includes(u));
+  score += commonUnivers.length * 2;
+
+  return score;
+}
+
+// 6. Même auteur
+function scoreAuteur(candidate: BookEntry): number {
+  return candidate.data.authorId === myAuthorId ? 10 : 0;
+}
+
+// 7. Mêmes émotions
+function scoreEmotions(candidate: BookEntry, ev: EvolvingBook): number {
+  const cEmotions = normList([
+    ...(candidate.data.reading?.emotions ?? []),
+    ...(ev.entryDetails?.emotions ?? []),
+  ]);
+  const common = myEmotions.filter((e) => cEmotions.includes(e));
+  return common.length * 3;
+}
+
+// --- Calculer les recommandations par catégorie ---
+const categories = [
+  { id: 'ambiance', label: 'Dans la même ambiance', icon: '🌗', results: scoreBooks(scoreAmbiance) },
+  { id: 'themes', label: 'Sur les mêmes thèmes', icon: '💭', results: scoreBooks(scoreThemes) },
+  { id: 'style', label: "Dans un style d'écriture proche", icon: '✍️', results: scoreBooks(scoreStyle) },
+  { id: 'personnages', label: 'Avec des personnages similaires', icon: '👥', results: scoreBooks(scorePersonnages) },
+  { id: 'intrigue', label: 'Avec une intrigue qui pourrait te plaire', icon: '🧩', results: scoreBooks(scoreIntrigue) },
+  { id: 'auteur', label: `Du même auteur`, icon: '🖋️', results: scoreBooks(scoreAuteur) },
+  { id: 'emotions', label: 'Qui m\'ont procuré les mêmes émotions', icon: '💗', results: scoreBooks(scoreEmotions) },
+].filter((cat) => cat.results.length > 0);
+---
+
+{categories.length > 0 && (
+  <section class="section similar-books" aria-labelledby="similar-title">
+    <h2 id="similar-title" class="handwritten" style="font-size:32px;">Si tu as aimé ce livre…</h2>
+    <p style="color:var(--ink-soft); font-size:14px; margin-top:-8px; margin-bottom:24px;">
+      Découvre d'autres livres du cahier qui pourraient te correspondre, classés par affinité.
+    </p>
+
+    {categories.map((cat) => (
+      <div class="similar-category" style="margin-bottom:28px;">
+        <h3 style="font-size:18px; color:var(--forest-dark); margin-bottom:12px;">
+          <span style="margin-right:6px;">{cat.icon}</span>{cat.label}
+        </h3>
+        <div class="book-grid">
+          {cat.results.map(({ book: b }) => (
+            <BookCard book={b} author={authorsById.get(b.data.authorId)} />
+          ))}
+        </div>
+      </div>
+    ))}
+  </section>
+)}

@@ -1,0 +1,25 @@
+---
+import { siteConfig } from '../site';
+import { isSafeHttpUrl } from '../utils/url';
+
+interface Props {
+  note?: {
+    text: string;
+    validated: boolean;
+    proofUrl?: string;
+  };
+  title: string;
+}
+const { note, title } = Astro.props;
+const visible = note && (siteConfig.demoMode || note.validated);
+---
+{visible && note && (
+  <aside class="card stitched editorial-note section" aria-label={title}>
+    <h2 class="handwritten">{title}</h2>
+    <p>{note.text}</p>
+    {!note.validated && <p class="demo-inline">Texte de trame non validé — il ne constitue ni une citation ni une réussite affirmée.</p>}
+    {note.validated && note.proofUrl && isSafeHttpUrl(note.proofUrl) && (
+      <p><a class="text-link" href={note.proofUrl} target="_blank" rel="noopener noreferrer">Consulter la source ou l’autorisation documentée →</a></p>
+    )}
+  </aside>
+)}

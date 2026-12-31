@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import LibraryView from '../../../components/LibraryView.astro';
+import { getLibraryPage } from '../../../utils/library-page';
+
+export async function getStaticPaths() {
+  const first = await getLibraryPage('tous', 1);
+  return Array.from({ length: first.page.totalPages }, (_, index) => ({
+    params: { page: String(index + 1) },
+  })).slice(1);
+}
+
+const data = await getLibraryPage('tous', Number(Astro.params.page));
+---
+<BaseLayout title={`Bibliothèque — page ${data.page.currentPage}`} description="Parcourir la bibliothèque de livres et les avis associés de Mon cahier lecture." noindex={data.page.currentPage === 1}>
+  <LibraryView data={data} />
+</BaseLayout>

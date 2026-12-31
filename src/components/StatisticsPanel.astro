@@ -1,0 +1,41 @@
+---
+import { OWNER_SOURCE } from '../generated/owner-meta';
+import { mergeLibraryBooks, type EvolvingLibraryProps } from '../utils/library-model';
+import { serializeLibraryProps } from '../utils/library-renderer';
+import { computeReadingStats, renderStatisticsHtml } from '../utils/reading-stats';
+import '../styles/statistics.css';
+
+interface Props {
+  data: EvolvingLibraryProps;
+  shareData?: boolean;
+}
+
+const { data, shareData = false } = Astro.props;
+const headingId = `${data.instanceId}-title`;
+const sourceBooks = mergeLibraryBooks(data.books);
+const initialStats = computeReadingStats(sourceBooks, data.reviews, {
+  year: 'all',
+  commonReads: data.source.commonReads,
+  readingLogCount: OWNER_SOURCE.emptyCounts.readingLogs,
+  sourceAuthorCount: OWNER_SOURCE.uniqueAuthorsRead,
+});
+const initialHtml = renderStatisticsHtml(initialStats);
+---
+<section
+  class="statistics-panel section"
+  aria-labelledby={headingId}
+  data-statistics-panel
+  data-instance-id={data.instanceId}
+  data-library-props={shareData ? undefined : serializeLibraryProps(data)}
+>
+  <h2 id={headingId} class="sr-only">Statistiques de lecture</h2>
+  <div data-statistics-root set:html={initialHtml}></div>
+  <p class="statistics-status" data-statistics-status role="status" aria-live="polite"></p>
+  <noscript>
+    <p class="card statistics-card">Les statistiques source sont visibles sans JavaScript. Le sélecteur d’année et le recalcul des ajouts locaux nécessitent JavaScript ; aucune donnée locale n’est envoyée à Firebase ou à Netlify.</p>
+  </noscript>
+</section>
+<script>
+  import { initStatisticsPanels } from '../scripts/statistics';
+  initStatisticsPanels();
+</script>

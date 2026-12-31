@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EditorialNote from '../components/EditorialNote.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { getContentMaps } from '../utils/collections';
+import { bookUrl } from '../utils/content';
+import { siteConfig } from '../site';
+
+const { books, authorsById } = await getContentMaps();
+const successBooks = books.filter((book) => book.data.successStory);
+const authorNoteBooks = books.filter((book) => book.data.autoEdited && book.data.authorNote);
+---
+<BaseLayout title="Pépites — appel à textes indépendants" description="Proposer un polar, un thriller ou un roman contemporain indépendant à Mon cahier lecture : chronique argumentée, visuels et relais éditorial.">
+  <PageHeader
+    eyebrow="Appel à textes indépendants"
+    title="Pépites"
+    description="Vous êtes auteur·rice indépendant·e et votre roman (polar, thriller ou contemporain) mérite d’être lu ? Proposez-le au Cahier de Lecture."
+  />
+
+  <section class="card stitched pepites-hero" aria-labelledby="pepites-pitch-title">
+    <p class="eyebrow">Votre livre mérite mieux qu’une note isolée</p>
+    <h2 id="pepites-pitch-title" class="handwritten">Faisons connaissance avec votre roman.</h2>
+    <p>Présentez votre livre, son univers et ce qui vous a poussé·e à l’écrire. La proposition sera lue dans le cadre d’une sélection éditoriale, sans garantie de publication ni de chronique.</p>
+    <div class="hero-actions">
+      <a class="button btn btn-primary" href="/contact?type=auteur">Préparer une proposition →</a>
+      <a class="button btn btn-ghost" href="/decouverte#auto-editions">Voir la vitrine indépendante</a>
+    </div>
+    {siteConfig.demoMode && <p class="validation-warning">Prévisualisation : cette page présente l’appel à textes et n’enregistre aucune proposition. Utilise les canaux externes indiqués sur la page Contact.</p>}
+  </section>
+
+  <section class="section" aria-labelledby="pepites-promise-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Ce que je vous propose</p>
+        <h2 id="pepites-promise-title" class="handwritten">Une chronique, pas un simple tampon.</h2>
+      </div>
+    </div>
+    <div class="grid3">
+      <article class="card">
+        <h3>Une chronique honnête et argumentée</h3>
+        <p>Un avis développé sur le texte, son rythme et son univers — pas seulement une note. Il n’est publié qu’après lecture et validation éditoriale.</p>
+      </article>
+      <article class="card">
+        <h3>Une mise en avant graphique</h3>
+        <p>Des visuels carré et story aux couleurs du cahier, puis un badge de recommandation lorsque la chronique et le coup de cœur sont validés.</p>
+      </article>
+      <article class="card">
+        <h3>Un relais éditorial</h3>
+        <p>Une présence sur le site et une possibilité de relais sur Instagram <strong>@cahierlecture</strong>, selon les canaux effectivement animés au moment de la publication.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="card section" aria-labelledby="pepites-steps-title">
+    <h2 id="pepites-steps-title" class="handwritten">Comment se passe une proposition ?</h2>
+    <ol class="pepites-steps">
+      <li><strong>Vous présentez le roman</strong> : titre, auteur·rice, genre, résumé, liens utiles et autorisations nécessaires.</li>
+      <li><strong>Marine évalue la proposition</strong> : aucun délai ou accord automatique n’est promis par cette page.</li>
+      <li><strong>La chronique est écrite et relue</strong> : elle reste honnête et ne devient pas une publicité déguisée.</li>
+      <li><strong>Les visuels sont validés ensemble</strong> : couverture, citation, badge et relais sont utilisés seulement avec les droits et accords requis.</li>
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="success-stories-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Des preuves, pas des promesses</p>
+        <h2 id="success-stories-title" class="handwritten">Success stories</h2>
+      </div>
+    </div>
+    <p>Les réussites ne sont affichées qu’avec un texte validé et une source documentée. Aucun témoignage n’est inventé pour remplir cette section.</p>
+    {successBooks.map((book) => <EditorialNote note={book.data.successStory} title={`${book.data.title} — trame à documenter`} />)}
+    {successBooks.length === 0 && <p class="card">Aucune success story documentée dans les contenus actuels.</p>}
+  </section>
+
+  <section class="section" aria-labelledby="author-notes-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Trois lignes pour faire connaissance</p>
+        <h2 id="author-notes-title" class="handwritten">Le mot de l’auteur·rice</h2>
+      </div>
+    </div>
+    {authorNoteBooks.map((book) => (
+      <div>
+        <EditorialNote note={book.data.authorNote} title={`« Pourquoi j’ai écrit ce livre » — ${book.data.title}`} />
+        <p><a class="text-link" href={bookUrl(book.data.slug)}>Voir la fiche de {book.data.title}{authorsById.has(book.data.authorId) ? ` — ${authorsById.get(book.data.authorId)?.data.name}` : ''} →</a></p>
+      </div>
+    ))}
+    {authorNoteBooks.length === 0 && <p class="card">Aucun mot d’auteur·rice n’est documenté dans les contenus actuels.</p>}
+  </section>
+
+  <aside class="card stitched section">
+    <h2 class="handwritten">Une Pépite à proposer ?</h2>
+    <p>Utilisez les canaux indiqués sur la page Contact. Dans cette prévisualisation, aucune proposition n’est enregistrée automatiquement et les règles de conservation devront être validées avant l’activation d’un formulaire.</p>
+    <a class="button btn btn-primary" href="/contact?type=auteur">Accéder à la proposition auteur·rice →</a>
+  </aside>
+</BaseLayout>

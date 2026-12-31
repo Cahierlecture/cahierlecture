@@ -1,0 +1,34 @@
+---
+import type { BookEntry } from '../utils/content';
+import { legacyCoverColor } from '../utils/legacy-cover';
+
+interface Props {
+  book: BookEntry;
+  loading?: 'eager' | 'lazy';
+  sizes?: string;
+}
+
+const { book, loading = 'lazy', sizes = '(max-width: 600px) 45vw, 220px' } = Astro.props;
+const { title, cover, coverAlt } = book.data;
+const color = legacyCoverColor(title);
+---
+{cover ? (
+  <span class="cover cover-image" style={`background:${color}; padding:0; overflow:hidden; display:flex;`}>
+    <img
+      class="book-cover"
+      src={cover}
+      alt={coverAlt ?? `Couverture de ${title}`}
+      loading={loading}
+      decoding="async"
+      referrerpolicy="no-referrer"
+      width="300"
+      height="450"
+      sizes={sizes}
+    />
+  </span>
+) : (
+  <div class="cover cover-placeholder" style={`background:${color};`} role="img" aria-label={`Couverture indisponible pour ${title}`}>
+    <span aria-hidden="true">{title}</span>
+    <small aria-hidden="true">Couverture à ajouter</small>
+  </div>
+)}

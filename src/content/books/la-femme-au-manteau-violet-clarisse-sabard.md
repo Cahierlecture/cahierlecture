@@ -1,0 +1,32 @@
+---
+id: mwden867qp368
+legacyId: mwden867qp368
+title: La femme au manteau violet
+slug: la-femme-au-manteau-violet-clarisse-sabard
+aliases: []
+authorId: author-clarisse-sabard
+year: 2020
+genres:
+  - Contemporain
+cover: /covers/mwden867qp368.jpg
+summary: >-
+  1912-1914
+
+
+  Une riche veuve, comtesse du prestigieux domaine de Longfield Park. Un chef de
+  la pègre londonienne. Une frêle jeune fille qui tente de survivre à la
+  violence de son mari. Une lady éprise de liberté et bien décidée à faire
+  progresser la cause suffragiste. Des personnages qui n’étaient pas destinés à
+  se rencontrer vont se croiser à la faveur des événements, de ce bouillonnant
+  début de XXe siècle.
+
+
+  Des destins qui se croisent, s’entremêlent, ballottés au gré des
+  bouleversements de la grande histoire.
+status: read
+adaptation: false
+autoEdited: false
+featured: false
+demo: false
+---
+

@@ -1,0 +1,23 @@
+---
+interface Props {
+  squareUrl: string;
+  storyUrl: string;
+  badgeUrl?: string;
+  demo?: boolean;
+}
+const { squareUrl, storyUrl, badgeUrl, demo = false } = Astro.props;
+const filename = (url: string, fallback: string) => url.split('/').pop() || fallback;
+---
+<details class="social-share">
+  <summary class="button btn btn-ghost btn-sm">Prêt pour Instagram</summary>
+  <div class="social-share-panel">
+    <p class="eyebrow">Visuels à télécharger</p>
+    <div class="social-share-links">
+      <a class="button btn btn-primary btn-sm" href={squareUrl} download={filename(squareUrl, 'cahierlecture-carre.png')}>Carré 1:1 · 1080 px</a>
+      <a class="button btn btn-ghost btn-sm" href={storyUrl} download={filename(storyUrl, 'cahierlecture-story.png')}>Story 9:16 · 1080 × 1920</a>
+      {badgeUrl && <a class="button btn btn-ghost btn-sm" href={badgeUrl} download={filename(badgeUrl, 'cahierlecture-badge.png')}>Badge de recommandation</a>}
+    </div>
+    <p class="bookstagram-note">Enregistre cette image ou partage-la sur Instagram en identifiant <strong>@cahierlecture</strong>.</p>
+    {demo && <p class="demo-inline">Visuel de démonstration avec filigrane DÉMO et adresse du site en filigrane discret.</p>}
+  </div>
+</details>

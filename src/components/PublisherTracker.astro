@@ -1,0 +1,40 @@
+---
+import type { EvolvingLibraryProps } from '../utils/library-model';
+import { mergeLibraryBooks } from '../utils/library-model';
+import { serializeLibraryProps } from '../utils/library-renderer';
+import { groupPublisherBooks } from '../utils/reading-selectors';
+import { renderPublisherTrackerHtml } from '../scripts/reading-trackers';
+import '../styles/reading-workspace.css';
+
+interface Props {
+  data: EvolvingLibraryProps;
+  headingId?: string;
+  shareData?: boolean;
+}
+
+const { data, headingId = `${data.instanceId}-publishers-title`, shareData = false } = Astro.props;
+const searchId = `${data.instanceId}-publisher-search`;
+// Groupes initiaux côté serveur (livres lus de la sauvegarde source) ; le
+// script recalcule après toute modification locale de ce navigateur.
+const initialHtml = renderPublisherTrackerHtml(groupPublisherBooks(mergeLibraryBooks(data.books)));
+---
+<section
+  class="publisher-tracker"
+  aria-labelledby={headingId}
+  data-publisher-tracker
+  data-instance-id={data.instanceId}
+  data-library-props={shareData ? undefined : serializeLibraryProps(data)}
+>
+  <h3 id={headingId} class="reading-tracker-title">🏛️ Maisons d’édition</h3>
+  <p class="reading-tracker-intro">Vos livres lus, regroupés par maison d’édition (édition suivie si renseignée, sinon éditeur de la fiche).</p>
+  <div class="searchbar reading-tracker-search">
+    <label class="sr-only" for={searchId}>Rechercher une maison d’édition</label>
+    <input id={searchId} type="search" placeholder="Rechercher une maison d’édition…" maxlength="100" data-publisher-search />
+  </div>
+  <div data-publisher-root set:html={initialHtml}></div>
+  <p class="reading-tracker-status" data-publisher-status role="status" aria-live="polite"></p>
+</section>
+<script>
+  import { initReadingTrackers } from '../scripts/reading-trackers';
+  initReadingTrackers();
+</script>

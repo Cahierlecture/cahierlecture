@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LibraryView from '../components/LibraryView.astro';
+import { getLibraryPage } from '../utils/library-page';
+
+const data = await getLibraryPage('tous', 1);
+---
+<BaseLayout title="Bibliothèque" description="Parcourir la bibliothèque de livres et les avis associés de Mon cahier lecture.">
+  <LibraryView data={data} />
+</BaseLayout>

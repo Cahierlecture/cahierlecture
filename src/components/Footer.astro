@@ -1,0 +1,51 @@
+---
+import { siteConfig } from '../site';
+import { isSafeHttpUrl } from '../utils/url';
+
+const socialLinks = [
+  { label: 'Instagram — @cahierlecture', url: siteConfig.social.instagramCahier },
+  { label: 'Instagram — @chapitrepremier_', url: siteConfig.social.instagramChapitre },
+  { label: 'Babelio', url: siteConfig.social.babelio },
+].filter((link) => isSafeHttpUrl(link.url));
+---
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div>
+      <p class="footer-brand">📚 Mon cahier lecture</p>
+      <p>Des avis de lectrice, tout au même endroit.</p>
+    </div>
+    <nav aria-label="Liens de pied de page">
+      <h2>Explorer</h2>
+      <ul class="footer-links">
+        <li><a href="/bibliotheque">Bibliothèque</a></li>
+        <li><a href="/bibliotheque/avis">Mes avis</a></li>
+        <li><a href="/auteurs">Les auteurs</a></li>
+        <li><a href="/editeurs">Les éditeurs</a></li>
+        <li><a href="/decouverte">Découverte & sélections</a></li>
+        <li><a href="/selections">Sélections thématiques</a></li>
+        <li><a href="/bilan">Mon bilan de lectrice</a></li>
+        <li><a href="/comparateur">Comparateur de livres</a></li>
+        <li><a href="/sagas">Les sagas, tome par tome</a></li>
+        <li><a href="/statistiques">Statistiques de lecture</a></li>
+        <li><a href="/defis">Défis & tracker PAL</a></li>
+        <li><a href="/mapmonde">Mapmonde</a></li>
+        <li><a href="/pepites">Appel à textes — Pépites</a></li>
+        <li><a href="/a-propos">Qui suis-je ?</a></li>
+        <li><a href="/faq">Questions fréquentes</a></li>
+        <li><a href="/contact">Contact</a></li>
+      </ul>
+    </nav>
+    <div>
+      <h2>Me suivre</h2>
+      <ul class="footer-links">
+        {socialLinks.map((link) => <li><a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a></li>)}
+      </ul>
+    </div>
+  </div>
+  <div class="footer-legal">
+    <a href="/mentions-legales">Mentions légales</a>
+    <a href="/confidentialite">Confidentialité</a>
+    <a href="/prive">Espace privé local</a>
+    <a href="/rss.xml">Flux RSS</a>
+  </div>
+</footer>

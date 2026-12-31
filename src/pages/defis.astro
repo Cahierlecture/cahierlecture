@@ -1,0 +1,166 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { getContentMaps } from '../utils/collections';
+import { getEvolvingLibraryData } from '../utils/evolving-library-data';
+import { BINGO_CELL_COUNT } from '../utils/challenges';
+import '../styles/challenges.css';
+
+const { books, reviews, authorsById } = await getContentMaps();
+const library = getEvolvingLibraryData({ books, reviews, authorsById }, 'defis-page', 'pal');
+// Même sérialisation prudente que serializeLibraryProps (attribut data-* relu côté client).
+const serializedBooks = JSON.stringify(library.books)
+  .replace(/</g, '\\u003c')
+  .replace(/>/g, '\\u003e')
+  .replace(/&/g, '\\u0026')
+  .replace(/\u2028/g, '\\u2028')
+  .replace(/\u2029/g, '\\u2029');
+const bingoIndexes = Array.from({ length: BINGO_CELL_COUNT }, (_, index) => index);
+---
+<BaseLayout
+  title="Défis, objectifs & tracker PAL"
+  description="Objectifs de lecture, défis personnels, bingo local et tracker PAL : des trackers enregistrés uniquement dans votre navigateur."
+  noindex={true}
+>
+  <PageHeader
+    eyebrow="Vos challenges de lecture"
+    title="Défis, objectifs & tracker PAL"
+    description="Fixez-vous des objectifs, suivez vos défis personnels, cochez votre bingo et gardez un œil sur votre PAL. Tout est enregistré localement dans ce navigateur."
+  />
+
+  <div class="challenges-page" data-challenges-page data-challenges-books={serializedBooks}>
+    <p class="challenges-local-notice" role="note">
+      🔒 <strong>Module 100 % local</strong> : objectifs, défis, grilles de bingo et événements PAL sont stockés
+      uniquement dans ce navigateur (localStorage). Ils ne sont <strong>ni synchronisés ni envoyés</strong> vers
+      Firebase, Netlify ou un quelconque serveur, et ne sont pas partagés entre appareils ou navigateurs.
+      Les trackers commencent vides : la sauvegarde ne contient aucun objectif, défi ou bingo existant.
+    </p>
+
+    <div class="challenges-columns">
+      <section class="challenges-panel" aria-labelledby="goals-title">
+        <h2 id="goals-title" class="handwritten">🎯 Mes objectifs</h2>
+        <p class="challenges-note">
+          Les objectifs « livres » et « pages » sont calculés à partir des livres marqués comme lus,
+          avec une date de lecture explicite comprise entre la date de création et la date de fin éventuelle
+          (jamais la date d’ajout). Les objectifs « manuel » se pilotent avec les boutons + / −.
+        </p>
+        <form data-goal-form class="challenges-form">
+          <div class="field">
+            <label for="goal-title">Titre de l’objectif</label>
+            <input id="goal-title" name="title" type="text" maxlength="200" required placeholder="Ex. Lire 12 livres cette année" />
+          </div>
+          <div class="field">
+            <label for="goal-type">Type d’objectif</label>
+            <select id="goal-type" name="type">
+              <option value="books">Livres lus (calculé automatiquement)</option>
+              <option value="pages">Pages lues (calculé automatiquement)</option>
+              <option value="manual">Compteur manuel (boutons + / −)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="goal-target">Cible</label>
+            <input id="goal-target" name="target" type="number" min="1" max="1000000" step="1" required placeholder="Ex. 12" />
+          </div>
+          <div class="field">
+            <label for="goal-end">Date de fin (facultative)</label>
+            <input id="goal-end" name="endDate" type="date" />
+          </div>
+          <p class="challenges-form-error" data-form-error role="alert"></p>
+          <div>
+            <button class="btn btn-primary" type="submit">Créer l’objectif</button>
+          </div>
+        </form>
+        <div data-challenges-goals>
+          <p class="challenges-empty">Aucun objectif pour le moment. Les trackers locaux commencent vides : ils sont propres à ce navigateur.</p>
+        </div>
+      </section>
+
+      <section class="challenges-panel" aria-labelledby="challenges-title">
+        <h2 id="challenges-title" class="handwritten">🏆 Mes défis</h2>
+        <p class="challenges-note">
+          Défis manuels : vous incrémentez vous-même le compteur, persisté dans ce navigateur.
+          Aucun participant en ligne n’est inventé ni affiché.
+        </p>
+        <form data-challenge-form class="challenges-form">
+          <div class="field">
+            <label for="challenge-title">Titre du défi</label>
+            <input id="challenge-title" name="title" type="text" maxlength="200" required placeholder="Ex. 5 polars en hiver" />
+          </div>
+          <div class="field">
+            <label for="challenge-target">Cible</label>
+            <input id="challenge-target" name="target" type="number" min="1" max="1000000" step="1" required placeholder="Ex. 5" />
+          </div>
+          <p class="challenges-form-error" data-form-error role="alert"></p>
+          <div>
+            <button class="btn btn-primary" type="submit">Créer le défi</button>
+          </div>
+        </form>
+        <div data-challenges-list>
+          <p class="challenges-empty">Aucun défi pour le moment. Les trackers locaux commencent vides.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="challenges-panel" aria-labelledby="bingo-title">
+      <h2 id="bingo-title" class="handwritten">🟦 Bingo local</h2>
+      <p class="challenges-note">
+        Créez votre propre grille de 16 cases, toutes renseignées, puis cochez les cases au fil de vos lectures.
+        Les cases cochées sont persistées dans ce navigateur. Aucune grille n’existait dans la sauvegarde :
+        ce que vous créez ici est nouveau et local.
+      </p>
+      <form data-bingo-form class="challenges-form">
+        <div class="field">
+          <label for="bingo-title-input">Titre de la grille</label>
+          <input id="bingo-title-input" name="title" type="text" maxlength="200" required placeholder="Ex. Bingo découverte de l’année" />
+        </div>
+        <fieldset class="challenges-bingo-fieldset">
+          <legend>Les 16 cases de la grille (toutes obligatoires)</legend>
+          <div class="challenges-bingo-inputs">
+            {bingoIndexes.map((index) => (
+              <div class="field">
+                <label for={`bingo-cell-${index}`}>Case {index + 1}</label>
+                <input id={`bingo-cell-${index}`} name="cell" type="text" maxlength="160" required placeholder={`Idée pour la case ${index + 1}`} />
+              </div>
+            ))}
+          </div>
+        </fieldset>
+        <p class="challenges-form-error" data-form-error role="alert"></p>
+        <div>
+          <button class="btn btn-primary" type="submit">Créer la grille</button>
+        </div>
+      </form>
+      <div data-challenges-bingo>
+        <p class="challenges-empty">Aucun bingo local pour le moment.</p>
+      </div>
+    </section>
+
+    <section class="challenges-panel" aria-labelledby="pal-title">
+      <div class="challenges-panel-head">
+        <h2 id="pal-title" class="handwritten">📚 Tracker PAL</h2>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="export-local">⬇ Exporter mes trackers locaux (JSON)</button>
+      </div>
+      <p class="challenges-note">
+        Stock PAL et ancienneté calculés depuis vos livres fusionnés (sauvegarde + ajouts et suivi locaux).
+        Cette page n’enregistre aucun événement PAL elle-même : ils sont produits par les changements de
+        statut dans les autres modules. L’export JSON contient vos objectifs, défis, bingos et événements PAL locaux.
+      </p>
+      <div data-challenges-pal>
+        <p class="challenges-empty">Chargement du tracker PAL local…</p>
+      </div>
+    </section>
+
+    <p class="challenges-status" data-challenges-status role="status" aria-live="polite"></p>
+
+    <noscript>
+      <p class="challenges-local-notice">
+        Sans JavaScript, les trackers locaux (objectifs, défis, bingo, tracker PAL) ne peuvent pas être affichés
+        ni modifiés : ils sont stockés uniquement dans votre navigateur. Le catalogue reste consultable sur
+        <a href="/bibliotheque">la bibliothèque</a>.
+      </p>
+    </noscript>
+  </div>
+</BaseLayout>
+<script>
+  import { initChallengesPage } from '../scripts/challenges';
+  initChallengesPage();
+</script>

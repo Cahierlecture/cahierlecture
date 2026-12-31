@@ -1,0 +1,44 @@
+---
+import type { AuthorEntry, BookEntry } from '../utils/content';
+import { authorUrl, bookUrl } from '../utils/content';
+import { siteConfig } from '../site';
+import Cover from './Cover.astro';
+import DemoNotice from './DemoNotice.astro';
+import SocialShare from './SocialShare.astro';
+import { editorialSocialPath } from '../utils/social-paths';
+
+interface Props {
+  books: BookEntry[];
+  authorsById: Map<string, AuthorEntry>;
+}
+const { books, authorsById } = Astro.props;
+const duo = siteConfig.editorial.duo;
+---
+<section id="duo" class="card duo-card" data-editorial-panel aria-labelledby="duo-title">
+  <p class="eyebrow">Deux livres, un écho à documenter</p>
+  <h2 id="duo-title" class="handwritten">{duo.title}</h2>
+  <p class="ritual-schedule">{duo.schedule}</p>
+  <DemoNotice compact />
+  <div class="duo-grid">
+    {books.map((book, index) => {
+      const author = authorsById.get(book.data.authorId);
+      return (
+        <>
+          <article class="duo-book">
+            <a class="duo-cover" href={bookUrl(book.data.slug)} tabindex="-1" aria-hidden="true"><Cover book={book} /></a>
+            <h3><a href={bookUrl(book.data.slug)}>{book.data.title}</a></h3>
+            {author && <p><a href={authorUrl(author.data.slug)}>{author.data.name}</a></p>}
+            <p class="review-meta">{book.data.genres.join(' · ')}</p>
+          </article>
+          {index === 0 && books.length > 1 && <span class="duo-amperstand" aria-hidden="true">&</span>}
+        </>
+      );
+    })}
+  </div>
+  {books.length === 0 && <p>Les deux voix de ce duo seront choisies dans la bibliothèque validée.</p>}
+  <div class="duo-theme">
+    <h3>{duo.themeLabel}</h3>
+    <p>{duo.theme}</p>
+  </div>
+  <SocialShare squareUrl={editorialSocialPath('duo', 'square')} storyUrl={editorialSocialPath('duo', 'story')} demo={!siteConfig.editorialValidated} />
+</section>

@@ -1,0 +1,366 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { getContentMaps } from '../utils/collections';
+import { LIBRARY_META } from '../generated/library-meta';
+
+const { books, authorsById, reviewsByBookId } = await getContentMaps();
+
+// Données compactes pour la comparaison côté navigateur
+const compareData = books.map((book) => {
+  const meta = LIBRARY_META[book.data.id];
+  const author = authorsById.get(book.data.authorId);
+  const reviews = reviewsByBookId.get(book.data.id) ?? [];
+  const review = reviews.find((r) => r.data.rating !== undefined && r.data.rating > 0) ?? reviews[0];
+  const reading = book.data.reading;
+  return {
+    slug: book.data.slug,
+    title: book.data.title,
+    author: author?.data.name ?? '',
+    authorSlug: author?.data.slug ?? '',
+    cover: book.data.cover ?? '',
+    rating: review?.data.rating,
+    reviewSlug: review?.data.slug,
+    myRating: reading?.myRating ?? meta?.myRating,
+    pages: meta?.pages,
+    genres: book.data.genres,
+    year: book.data.year,
+    publisher: book.data.publisher ?? meta?.publisher,
+    saga: book.data.saga ? { name: book.data.saga.name, tome: book.data.saga.tome } : undefined,
+    emotions: reading?.emotions ?? [],
+    ambiance: reading?.ambianceRoman,
+    rythme: reading?.rythmeRoman,
+    subRatings: reading?.subRatings,
+    status: book.data.status,
+  };
+});
+
+const json = JSON.stringify(compareData)
+  .replace(/</g, '\\u003c')
+  .replace(/>/g, '\\u003e')
+  .replace(/&/g, '\\u0026');
+
+const options = compareData
+  .map((b) => `${b.title}${b.author ? ` — ${b.author}` : ''}`)
+  .sort((a, b) => a.localeCompare(b, 'fr'));
+---
+
+<BaseLayout
+  title="Comparateur de lectures"
+  description="Compare deux livres du cahier côte à côte : notes, rythme, écriture, personnages, longueur, genres et émotions."
+>
+  <PageHeader
+    eyebrow="Deux livres face à face"
+    title="Le comparateur de lectures"
+    description="Tu hésites entre deux livres ? Choisis-les dans les listes et compare mes notes critère par critère, pour t'aider à trancher."
+  />
+
+  <section class="card comparator-picker" aria-label="Choix des livres">
+    <div class="picker-col">
+      <label for="book-a">📗 Premier livre</label>
+      <input id="book-a" type="text" list="books-list" placeholder="Tape un titre ou un auteur…" autocomplete="off" />
+    </div>
+    <span class="picker-vs" aria-hidden="true">VS</span>
+    <div class="picker-col">
+      <label for="book-b">📕 Deuxième livre</label>
+      <input id="book-b" type="text" list="books-list" placeholder="Tape un titre ou un auteur…" autocomplete="off" />
+    </div>
+    <datalist id="books-list">
+      {options.map((label) => <option value={label} />)}
+    </datalist>
+    <div class="picker-actions">
+      <button id="btn-compare" class="btn btn-primary" type="button">Comparer</button>
+      <button id="btn-reset" class="btn btn-ghost" type="button">Réinitialiser</button>
+    </div>
+    <p id="compare-error" class="compare-error" role="alert" hidden></p>
+  </section>
+
+  <section id="compare-result" class="section" hidden aria-live="polite">
+    <div class="compare-headers">
+      <div class="compare-book" id="header-a"></div>
+      <div class="compare-book" id="header-b"></div>
+    </div>
+    <div class="card compare-table-wrap">
+      <table class="compare-table">
+        <tbody id="compare-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script type="application/json" id="compare-data" set:html={json}></script>
+</BaseLayout>
+
+<script>
+  interface CompareBook {
+    slug: string; title: string; author: string; authorSlug: string; cover: string;
+    rating?: number; reviewSlug?: string; myRating?: number; pages?: number;
+    genres: string[]; year?: number; publisher?: string;
+    saga?: { name: string; tome?: string };
+    emotions: string[]; ambiance?: string; rythme?: string;
+    subRatings?: Record<string, number>;
+    status: string;
+  }
+
+  const data: CompareBook[] = JSON.parse(document.getElementById('compare-data')!.textContent || '[]');
+  const byLabel = new Map(data.map((b) => [`${b.title}${b.author ? ` — ${b.author}` : ''}`, b]));
+
+  const inputA = document.getElementById('book-a') as HTMLInputElement;
+  const inputB = document.getElementById('book-b') as HTMLInputElement;
+  const errorEl = document.getElementById('compare-error')!;
+  const resultEl = document.getElementById('compare-result')!;
+  const bodyEl = document.getElementById('compare-body')!;
+
+  const STATUS_LABELS: Record<string, string> = {
+    read: 'Lu', reading: 'En cours', abandoned: 'Abandonné',
+    wishlist: 'Wishlist', pal: 'À lire (PAL)', 'to-discover': 'À découvrir', unknown: '—',
+  };
+
+  function stars(value?: number): string {
+    if (!value) return '—';
+    let out = '';
+    for (let i = 1; i <= 5; i++) {
+      if (value >= i) out += '★';
+      else if (value >= i - 0.5) out += '⯨';
+      else out += '☆';
+    }
+    return `${out} ${value.toLocaleString('fr-FR')}/5`;
+  }
+
+  function esc(text: string): string {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function bookHeader(book: CompareBook): string {
+    const cover = book.cover
+      ? `<img src="${esc(book.cover)}" alt="Couverture de ${esc(book.title)}" loading="lazy" />`
+      : `<span class="compare-cover-placeholder">${esc(book.title)}</span>`;
+    return `
+      <a class="compare-cover" href="/livres/${book.slug}">${cover}</a>
+      <h3><a href="/livres/${book.slug}">${esc(book.title)}</a></h3>
+      ${book.author ? `<p><a href="/auteurs/${book.authorSlug}">${esc(book.author)}</a></p>` : ''}
+      ${book.reviewSlug ? `<a class="btn btn-ghost btn-sm" href="/avis/${book.reviewSlug}">Lire la chronique →</a>` : ''}
+    `;
+  }
+
+  interface Row {
+    label: string;
+    a: string; b: string;
+    numA?: number; numB?: number; // pour surligner le gagnant
+  }
+
+  function buildRows(a: CompareBook, b: CompareBook): Row[] {
+    const rows: Row[] = [
+      { label: 'Note de la chronique', a: stars(a.rating), b: stars(b.rating), numA: a.rating, numB: b.rating },
+      { label: 'Ma note personnelle', a: stars(a.myRating), b: stars(b.myRating), numA: a.myRating, numB: b.myRating },
+    ];
+    const subLabels: Record<string, string> = {
+      rythme: 'Rythme', ecriture: 'Écriture', personnages: 'Personnages',
+      fin: 'Fin', intrigue: 'Intrigue', originalite: 'Originalité',
+    };
+    for (const [key, label] of Object.entries(subLabels)) {
+      const va = a.subRatings?.[key];
+      const vb = b.subRatings?.[key];
+      if (va === undefined && vb === undefined) continue;
+      rows.push({ label: `— ${label}`, a: stars(va), b: stars(vb), numA: va, numB: vb });
+    }
+    rows.push(
+      { label: 'Longueur', a: a.pages ? `${a.pages} pages` : '—', b: b.pages ? `${b.pages} pages` : '—' },
+      { label: 'Genre', a: a.genres.join(', ') || '—', b: b.genres.join(', ') || '—' },
+      { label: 'Année de publication', a: a.year ? String(a.year) : '—', b: b.year ? String(b.year) : '—' },
+      { label: 'Maison d’édition', a: a.publisher || '—', b: b.publisher || '—' },
+      { label: 'Saga', a: a.saga ? `${a.saga.name}${a.saga.tome ? ` (tome ${a.saga.tome})` : ''}` : 'Hors saga', b: b.saga ? `${b.saga.name}${b.saga.tome ? ` (tome ${b.saga.tome})` : ''}` : 'Hors saga' },
+      { label: 'Ambiance du roman', a: a.ambiance || '—', b: b.ambiance || '—' },
+      { label: 'Rythme du roman', a: a.rythme || '—', b: b.rythme || '—' },
+      { label: 'Émotions ressenties', a: a.emotions.join(', ') || '—', b: b.emotions.join(', ') || '—' },
+      { label: 'Où j’en suis', a: STATUS_LABELS[a.status] ?? a.status, b: STATUS_LABELS[b.status] ?? b.status },
+    );
+    return rows;
+  }
+
+  function compare() {
+    const a = byLabel.get(inputA.value.trim());
+    const b = byLabel.get(inputB.value.trim());
+    errorEl.hidden = true;
+    if (!a || !b) {
+      errorEl.textContent = 'Choisis bien deux livres dans les listes déroulantes (clique sur une suggestion).';
+      errorEl.hidden = false;
+      resultEl.hidden = true;
+      return;
+    }
+    if (a.slug === b.slug) {
+      errorEl.textContent = 'Tu as choisi le même livre deux fois ! Prends-en deux différents pour comparer.';
+      errorEl.hidden = false;
+      resultEl.hidden = true;
+      return;
+    }
+    document.getElementById('header-a')!.innerHTML = bookHeader(a);
+    document.getElementById('header-b')!.innerHTML = bookHeader(b);
+    bodyEl.innerHTML = buildRows(a, b).map((row) => {
+      let classA = '', classB = '';
+      if (row.numA !== undefined && row.numB !== undefined && row.numA !== row.numB) {
+        const aWins = row.numA > row.numB;
+        classA = aWins ? 'winner' : '';
+        classB = aWins ? '' : 'winner';
+      }
+      return `<tr><th scope="row">${esc(row.label)}</th><td class="${classA}">${esc(row.a)}</td><td class="${classB}">${esc(row.b)}</td></tr>`;
+    }).join('');
+    resultEl.hidden = false;
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  document.getElementById('btn-compare')!.addEventListener('click', compare);
+  document.getElementById('btn-reset')!.addEventListener('click', () => {
+    inputA.value = '';
+    inputB.value = '';
+    resultEl.hidden = true;
+    errorEl.hidden = true;
+  });
+  for (const input of [inputA, inputB]) {
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') compare();
+    });
+  }
+</script>
+
+<style is:global>
+  .comparator-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+    padding: 22px;
+  }
+  .picker-col {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .picker-col label {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--forest-dark);
+  }
+  .picker-col input {
+    padding: 10px 12px;
+    border: 1px solid var(--line, #d8cbb8);
+    border-radius: 8px;
+    font-size: 15px;
+    background: var(--cream-1, #fffdf7);
+    color: var(--ink);
+  }
+  .picker-vs {
+    font-family: 'Caveat', cursive;
+    font-size: 26px;
+    color: var(--gold);
+    padding-bottom: 8px;
+  }
+  .picker-actions {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+  }
+  .compare-error {
+    width: 100%;
+    margin: 0;
+    color: #a33;
+    font-size: 14px;
+  }
+  .compare-headers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .compare-book {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .compare-book h3 {
+    margin: 0;
+    font-size: 19px;
+  }
+  .compare-book h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .compare-book p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+  .compare-cover {
+    display: block;
+    width: 110px;
+    height: 165px;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+  }
+  .compare-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .compare-cover-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: var(--forest);
+    color: var(--cream-1, #fffdf7);
+    font-size: 12px;
+    padding: 8px;
+    text-align: center;
+  }
+  .compare-table-wrap {
+    padding: 8px 18px;
+    overflow-x: auto;
+  }
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14.5px;
+  }
+  .compare-table th,
+  .compare-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line, #e5dcc8);
+    text-align: left;
+    vertical-align: top;
+  }
+  .compare-table tr:last-child th,
+  .compare-table tr:last-child td {
+    border-bottom: none;
+  }
+  .compare-table th[scope='row'] {
+    width: 26%;
+    color: var(--ink-soft);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .compare-table td {
+    width: 37%;
+  }
+  .compare-table td.winner {
+    background: rgba(184, 146, 63, 0.12);
+    font-weight: 600;
+    border-radius: 6px;
+  }
+  @media (max-width: 640px) {
+    .compare-headers {
+      grid-template-columns: 1fr;
+    }
+    .compare-table th[scope='row'] {
+      width: 34%;
+    }
+    .compare-table td {
+      width: 33%;
+    }
+  }
+</style>

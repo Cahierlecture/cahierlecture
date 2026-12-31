@@ -1,0 +1,34 @@
+---
+import type { EvolvingLibraryProps } from '../utils/library-model';
+import { mergeLibraryBooks } from '../utils/library-model';
+import { serializeLibraryProps } from '../utils/library-renderer';
+import { computeContinueReadingView, renderContinueReadingHtml } from '../scripts/continue-reading';
+import '../styles/reading-workspace.css';
+
+interface Props {
+  data: EvolvingLibraryProps;
+  shareData?: boolean;
+}
+
+const { data, shareData = false } = Astro.props;
+const headingId = `${data.instanceId}-continue-title`;
+// Mode vitrine : les visiteurs ne voient aucun bouton d'action.
+// L'édition se fait via l'éditeur visuel (/admin), jamais via le site public.
+const initialView = computeContinueReadingView(mergeLibraryBooks(data.books), undefined);
+const initialHtml = renderContinueReadingHtml(initialView, { idPrefix: data.instanceId, readOnly: true });
+---
+<section
+  class="card continue-card continue-reading section"
+  aria-labelledby={headingId}
+  data-continue-reading
+  data-instance-id={data.instanceId}
+  data-library-props={shareData ? undefined : serializeLibraryProps(data)}
+  hidden={initialView.selected ? undefined : true}
+>
+  <h2 id={headingId} class="sr-only">Reprendre ma lecture</h2>
+  <div data-continue-root set:html={initialHtml}></div>
+  <p class="continue-status" data-continue-status role="status" aria-live="polite"></p>
+  <noscript>
+    <p class="evolving-local-warning">Sans JavaScript, seule la lecture en cours de la sauvegarde source est affichée.</p>
+  </noscript>
+</section>

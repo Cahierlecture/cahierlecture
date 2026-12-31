@@ -1,0 +1,556 @@
+/* Compléments locaux à BookReadingPanel : les classes card/chip/btn et les
+   variables du design legacy (--forest-dark, --ink-soft, --line, --gold,
+   --cream-2, --red) restent la base visuelle. */
+
+.book-reading-panel {
+  min-width: 0;
+}
+
+/* Les classes .btn/.book-tabs imposent display : l’attribut hidden doit
+   rester prioritaire pour le verrou, les onglets et le bouton de relecture. */
+.book-reading-panel [hidden] {
+  display: none !important;
+}
+
+/* ------------------------------- en-tête ------------------------------- */
+
+.book-reading-header {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.book-reading-cover {
+  display: flex;
+  overflow: hidden;
+  border-radius: 10px;
+  aspect-ratio: 2 / 3;
+}
+
+/* Le wrapper .cover (span) doit remplir tout le cadre, pas garder sa taille par défaut */
+.book-reading-cover .cover {
+  width: 100%;
+  height: 100%;
+  display: flex;
+}
+
+.book-reading-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.book-cover-placeholder {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  color: var(--cream);
+  font-weight: 600;
+  text-align: center;
+}
+
+.book-reading-headmain h1,
+.book-reading-headmain h2 {
+  margin: 0 0 4px;
+  color: var(--forest-dark);
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+.book-reading-author {
+  margin: 0 0 6px;
+  color: var(--ink-soft);
+}
+
+.book-reading-meta,
+.book-reading-saga,
+.book-reading-adaptation,
+.book-reading-average {
+  margin: 4px 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.book-reading-average {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.book-reading-personal {
+  margin-top: 8px;
+}
+
+.book-reading-actions {
+  margin-top: 12px;
+}
+
+.book-personal-line {
+  margin: 3px 0;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.book-personal-empty {
+  margin: 6px 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-style: italic;
+}
+
+/* -------------------------------- étoiles ------------------------------- */
+
+.book-stars {
+  position: relative;
+  display: inline-block;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.book-stars-base {
+  color: var(--line);
+}
+
+.book-stars-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.book-stars-preview {
+  display: inline-block;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+/* -------------------------------- onglets ------------------------------- */
+
+.book-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 18px 0 0;
+  border-bottom: 2px solid var(--line);
+}
+
+.book-tabs [role="tab"] {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  background: var(--cream-2);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.book-tabs [role="tab"][aria-selected="true"] {
+  background: var(--paper);
+  color: var(--forest-dark);
+  font-weight: 700;
+}
+
+.book-tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.book-panels {
+  display: grid;
+  gap: 18px;
+}
+
+.book-panel {
+  padding: 18px 0 6px;
+  min-width: 0;
+}
+
+.book-panel > h3 {
+  margin: 0 0 12px;
+  color: var(--forest-dark);
+  font-size: 22px;
+}
+
+.book-panel h4 {
+  margin: 18px 0 8px;
+  color: var(--forest-dark);
+  font-size: 16px;
+}
+
+.book-panel h5 {
+  margin: 12px 0 6px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.book-summary {
+  font-size: 14.5px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.book-recap-title {
+  margin-top: 22px !important;
+}
+
+/* ------------------------------- recap / dl ----------------------------- */
+
+.book-recap {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: 4px 14px;
+  margin: 8px 0;
+  font-size: 13.5px;
+}
+
+.book-recap dt {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.book-recap dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------- avis --------------------------------- */
+
+.book-review {
+  margin-bottom: 14px;
+}
+
+.book-review h4 {
+  margin: 0 0 6px;
+}
+
+.book-review-rating {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.book-review-body {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.book-review-text {
+  white-space: pre-line;
+}
+
+.book-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+/* --------------------------------- saga --------------------------------- */
+
+.book-saga-details {
+  margin-bottom: 14px;
+}
+
+.book-saga-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-saga-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: 13.5px;
+}
+
+.book-saga-item.is-current {
+  border-color: var(--gold);
+}
+
+.book-saga-tome,
+.book-saga-current {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.book-status-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cream-2);
+  color: var(--forest-dark);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* Les warnings restent attachés à chaque livre, jamais fusionnés. */
+.book-saga-warnings {
+  flex-basis: 100%;
+  color: var(--red);
+  font-size: 12px;
+}
+
+/* ------------------------------- à savoir ------------------------------- */
+
+.book-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.book-info-grid .card {
+  margin: 0;
+}
+
+.book-chip-list,
+.book-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-chip-list .chip,
+.book-chip-row .chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--cream-2);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.book-chip-row .chip:has(input:checked) {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--forest-dark);
+  font-weight: 700;
+}
+
+.book-chip-row .chip input {
+  width: auto;
+  margin: 0;
+}
+
+.book-level {
+  display: grid;
+  grid-template-columns: minmax(90px, max-content) minmax(0, 1fr) 48px;
+  gap: 10px;
+  align-items: center;
+  margin: 6px 0;
+  font-size: 13px;
+}
+
+.book-level-label {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.book-level-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cream-2);
+}
+
+.book-level-bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gold);
+}
+
+.book-level-value {
+  color: var(--forest-dark);
+  font-weight: 700;
+  text-align: right;
+}
+
+.book-frise,
+.book-editions {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.book-related ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+/* --------------------------- zone personnelle --------------------------- */
+
+.book-personal-zone {
+  margin-top: 22px;
+}
+
+.book-personal-zone > h3 {
+  margin: 0 0 8px;
+  color: var(--forest-dark);
+  font-size: 22px;
+}
+
+.book-lock-note {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--gold);
+  border-radius: 6px;
+  background: var(--cream-2);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.book-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px 18px;
+}
+
+.book-field {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+}
+
+.book-field-wide {
+  grid-column: 1 / -1;
+}
+
+.book-field > label,
+.book-field > legend {
+  color: var(--forest-dark);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.book-field small {
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.book-field input[type="text"],
+.book-field input[type="number"],
+.book-field input[type="date"],
+.book-field select,
+.book-field textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.book-field input[type="range"] {
+  width: 100%;
+}
+
+.book-field-check {
+  gap: 8px;
+}
+
+.book-field-check label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.book-field-check input,
+.book-field-chips input {
+  width: auto;
+}
+
+.book-field-chips {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.book-field-error {
+  min-height: 1em;
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.book-field [aria-invalid="true"] {
+  border-color: var(--red);
+}
+
+.book-form-status {
+  min-height: 1.4em;
+  margin: 14px 0 8px;
+  color: var(--forest-dark);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.book-form-status-error {
+  color: var(--red);
+}
+
+.book-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.book-form-note {
+  margin: 12px 0 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .book-reading-header {
+    grid-template-columns: 1fr;
+  }
+
+  .book-reading-cover {
+    max-width: 220px;
+  }
+}

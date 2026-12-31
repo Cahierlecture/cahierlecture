@@ -1,0 +1,271 @@
+---
+import {
+  READING_ABANDONED_WISHES,
+  READING_OWNER_PROFILE,
+  READING_POSTS,
+  READING_SOURCE,
+} from '../generated/reading-meta';
+import WorldMapPanel from './WorldMapPanel.astro';
+import type { ReviewEntry } from '../utils/content';
+import {
+  CARNET_PAGE_LABELS,
+  carnetNavState,
+  computeCarnetModel,
+  renderCarnetRegionHtml,
+  type CarnetReviewInput,
+} from '../utils/carnet-model';
+import { mergeLibraryBooks, type EvolvingLibraryProps } from '../utils/library-model';
+import { serializeLibraryProps } from '../utils/library-renderer';
+import '../styles/carnet.css';
+
+interface Props {
+  data: EvolvingLibraryProps;
+  /** Avis de la collection « reviews » : corps Markdown complets. */
+  reviews: ReviewEntry[];
+  shareData?: boolean;
+}
+
+const { data, reviews, shareData = false } = Astro.props;
+
+// Jointure des avis : createdAt/rating depuis les méta bibliothèque (data.reviews),
+// corps Markdown complet depuis la collection (clé = data.id, pas le nom de fichier).
+const bodiesById = new Map(reviews.map((review) => [review.data.id, review.body ?? '']));
+const reviewInputs: CarnetReviewInput[] = data.reviews.map((review) => ({
+  id: review.id,
+  bookId: review.bookId,
+  ...(typeof review.rating === 'number' ? { rating: review.rating } : {}),
+  ...(typeof review.createdAt === 'number' ? { createdAt: review.createdAt } : {}),
+  body: bodiesById.get(review.id) ?? '',
+}));
+
+const model = computeCarnetModel({
+  books: mergeLibraryBooks(data.books),
+  catalog: data.books,
+  reviews: reviewInputs,
+  posts: READING_POSTS,
+  ownerProfile: READING_OWNER_PROFILE,
+  abandonedWishes: READING_ABANDONED_WISHES,
+  emptySources: {
+    chapters: READING_SOURCE.chapters,
+    dedications: READING_SOURCE.dedications,
+    readingLogs: READING_SOURCE.readingLogs,
+    clubs: READING_SOURCE.clubs,
+    commonReads: READING_SOURCE.commonReads,
+    following: READING_SOURCE.following,
+  },
+});
+
+const headingId = `${data.instanceId}-carnet-title`;
+const tocId = `${data.instanceId}-carnet-toc`;
+const nav = carnetNavState(1);
+// Instance unique imposée pour la carte embarquée en page 4.
+const mapData: EvolvingLibraryProps = { ...data, instanceId: `${data.instanceId}-map` };
+
+const region = (key: Parameters<typeof renderCarnetRegionHtml>[1]) => renderCarnetRegionHtml(model, key);
+---
+
+<section
+  class="carnet-panel section"
+  aria-labelledby={headingId}
+  data-carnet-panel
+  data-instance-id={data.instanceId}
+  data-library-props={shareData ? undefined : serializeLibraryProps(data)}
+>
+  <h2 id={headingId} class="handwritten">📖 Mon carnet de lecture</h2>
+  <p class="carnet-note">
+    Le journal de toutes vos lectures : notes, citations et ressentis. Sans JavaScript, les 12 pages
+    et l’intégralité du journal restent lisibles à la suite ; avec JavaScript, la pagination et le
+    recalcul local s’activent, sans aucun réseau ni synchronisation Firebase/Netlify.
+  </p>
+
+  <div class="carnet-book">
+    <!-- Page 1 : livre ouvert & souvenirs -->
+    <section class="carnet-page is-active" data-carnet-page="1" aria-label={`Page 1 : ${CARNET_PAGE_LABELS[0]}`}>
+      <div data-carnet-region="bookSpread" set:html={region('bookSpread')} />
+      <h3 class="handwritten">Les souvenirs</h3>
+      <p class="carnet-note">Chaque lecture importante devient une page.</p>
+      <div data-carnet-region="souvenirs" set:html={region('souvenirs')} />
+    </section>
+
+    <!-- Page 2 : météo, citations & adaptations -->
+    <section class="carnet-page" data-carnet-page="2" aria-label={`Page 2 : ${CARNET_PAGE_LABELS[1]}`}>
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">Ma météo émotionnelle</div>
+        <div data-carnet-region="weather" set:html={region('weather')} />
+      </div>
+      <div class="carnet-bilan-grid">
+        <div class="card">
+          <div class="carnet-statcard-title handwritten">Les citations qui m’accompagnent</div>
+          <div data-carnet-region="citations" set:html={region('citations')} />
+        </div>
+        <div class="card">
+          <div class="carnet-statcard-title handwritten">Adaptations</div>
+          <div data-carnet-region="adaptations" set:html={region('adaptations')} />
+        </div>
+      </div>
+    </section>
+
+    <!-- Page 3 : maisons d'édition, univers & thèmes -->
+    <section class="carnet-page" data-carnet-page="3" aria-label={`Page 3 : ${CARNET_PAGE_LABELS[2]}`}>
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">📚 Le carnet des maisons d’édition</div>
+        <div data-carnet-region="publishers" set:html={region('publishers')} />
+      </div>
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">🧭 Les univers</div>
+        <div data-carnet-region="univers" set:html={region('univers')} />
+      </div>
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">👥 Les thèmes récurrents</div>
+        <div data-carnet-region="recurring" set:html={region('recurring')} />
+      </div>
+    </section>
+
+    <!-- Page 4 : passeport des pays, carte & lieux -->
+    <section class="carnet-page" data-carnet-page="4" aria-label={`Page 4 : ${CARNET_PAGE_LABELS[3]}`}>
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">📖 Passeport des pays</div>
+        <div data-carnet-region="passport" set:html={region('passport')} />
+      </div>
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">🗺️ Carte du monde</div>
+        <p class="carnet-note">Cliquez sur une épingle pour découvrir l’histoire de ce pays.</p>
+        <WorldMapPanel data={mapData} shareData={true} />
+      </div>
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">🗺️ Les lieux</div>
+        <div data-carnet-region="lieux" set:html={region('lieux')} />
+      </div>
+    </section>
+
+    <!-- Page 5 : personnages & premières fois -->
+    <section class="carnet-page" data-carnet-page="5" aria-label={`Page 5 : ${CARNET_PAGE_LABELS[4]}`}>
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">Les personnages qui m’ont marqué·e</div>
+        <div data-carnet-region="characters" set:html={region('characters')} />
+      </div>
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">Premières fois</div>
+        <div data-carnet-region="firsts" set:html={region('firsts')} />
+      </div>
+    </section>
+
+    <!-- Page 6 : stickers & ligne du temps -->
+    <section class="carnet-page" data-carnet-page="6" aria-label={`Page 6 : ${CARNET_PAGE_LABELS[5]}`}>
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">Mes stickers à thème</div>
+        <p class="carnet-note">Débloqués au fil de vos lectures, dès qu’un thème revient plusieurs fois.</p>
+        <div data-carnet-region="stickers" set:html={region('stickers')} />
+      </div>
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">Ma ligne du temps</div>
+        <div data-carnet-region="timeline" set:html={region('timeline')} />
+      </div>
+    </section>
+
+    <!-- Page 7 : bilans, chapitres & envies abandonnées -->
+    <section class="carnet-page" data-carnet-page="7" aria-label={`Page 7 : ${CARNET_PAGE_LABELS[6]}`}>
+      <div data-carnet-region="bilans" set:html={region('bilans')} />
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">Chapitres de ma vie de lecture</div>
+        <div data-carnet-region="chapters" set:html={region('chapters')} />
+      </div>
+      <div class="card carnet-card">
+        <div class="carnet-statcard-title handwritten">💭 Journal des envies abandonnées</div>
+        <p class="carnet-note">Les livres mis en wishlist puis retirés sans avoir été lus.</p>
+        <div data-carnet-region="abandonedWishes" set:html={region('abandonedWishes')} />
+      </div>
+    </section>
+
+    <!-- Page 8 : toutes les entrées -->
+    <section class="carnet-page" data-carnet-page="8" aria-label={`Page 8 : ${CARNET_PAGE_LABELS[7]}`}>
+      <h3 class="handwritten">Toutes mes entrées</h3>
+      <p class="carnet-note">Le détail de chaque avis et publication, dans l’ordre chronologique de publication.</p>
+      <div data-carnet-region="journal" set:html={region('journal')} />
+    </section>
+
+    <!-- Page 9 : carnet de dédicaces -->
+    <section class="carnet-page" data-carnet-page="9" aria-label={`Page 9 : ${CARNET_PAGE_LABELS[8]}`}>
+      <h3 class="handwritten">✍️ Carnet de dédicaces</h3>
+      <p class="carnet-note">Les dédicaces reçues en rencontre d’auteur·rice, un souvenir à part.</p>
+      <div data-carnet-region="dedications" set:html={region('dedications')} />
+    </section>
+
+    <!-- Page 10 : comparaisons & records -->
+    <section class="carnet-page" data-carnet-page="10" aria-label={`Page 10 : ${CARNET_PAGE_LABELS[9]}`}>
+      <h3 class="handwritten">⏳ Comparaisons &amp; records</h3>
+      <p class="carnet-note">Votre évolution de lectrice au fil du temps, sur dates de lecture validées uniquement.</p>
+      <div data-carnet-region="comparisons" set:html={region('comparisons')} />
+    </section>
+
+    <!-- Page 11 : service de presse -->
+    <section class="carnet-page" data-carnet-page="11" aria-label={`Page 11 : ${CARNET_PAGE_LABELS[10]}`}>
+      <h3 class="handwritten">📰 Service de presse</h3>
+      <p class="carnet-note">Les livres reçus en service de presse.</p>
+      <div data-carnet-region="press" set:html={region('press')} />
+    </section>
+
+    <!-- Page 12 : prix littéraires (jury) -->
+    <section class="carnet-page" data-carnet-page="12" aria-label={`Page 12 : ${CARNET_PAGE_LABELS[11]}`}>
+      <h3 class="handwritten">🏅 Prix littéraires — lectures de jury</h3>
+      <p class="carnet-note">Les livres lus dans le cadre d’un jury de prix littéraire (champ jureFor).</p>
+      <div data-carnet-region="jury" set:html={region('jury')} />
+    </section>
+
+    <!-- Navigation : masquée sans JS, active avec JS. Le bouton « suivant »
+         reste utilisable jusqu’à la page 12 (correctif du bug legacy n===8). -->
+    <div class="carnet-nav" data-carnet-nav>
+      <button type="button" class="btn btn-ghost btn-sm" data-carnet-prev disabled={nav.prevDisabled}>
+        ◀ Page précédente
+      </button>
+      <div class="carnet-nav-center">
+        <button
+          type="button"
+          class="carnet-nav-label"
+          data-carnet-label
+          aria-live="polite"
+          aria-expanded="false"
+          aria-controls={tocId}
+          title="Voir le sommaire"
+        >{nav.label}</button>
+        <div class="carnet-dots" data-carnet-dots role="group" aria-label="Pages du carnet">
+          {CARNET_PAGE_LABELS.map((label, index) => (
+            <button
+              type="button"
+              data-carnet-dot={index + 1}
+              class:list={{ 'is-on': index + 1 === nav.page }}
+              aria-label={`Page ${index + 1} : ${label}`}
+              aria-current={index + 1 === nav.page ? 'true' : undefined}
+            ></button>
+          ))}
+        </div>
+        <div class="carnet-toc" id={tocId} data-carnet-toc hidden>
+          {CARNET_PAGE_LABELS.map((label, index) => (
+            <button
+              type="button"
+              data-carnet-toc-page={index + 1}
+              class:list={{ 'is-on': index + 1 === nav.page }}
+            >📖 {index + 1}. {label}</button>
+          ))}
+        </div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" data-carnet-next disabled={nav.nextDisabled}>
+        Page suivante ▶
+      </button>
+    </div>
+  </div>
+
+  <p class="carnet-status" data-carnet-status role="status" aria-live="polite"></p>
+  <noscript>
+    <p class="card carnet-noscript">
+      Sans JavaScript, les 12 pages du carnet et toutes les pages du journal sont affichées à la
+      suite avec leurs contenus source. La pagination et le recalcul des ajouts locaux nécessitent
+      JavaScript ; aucune requête externe ni synchronisation Firebase/Netlify n’est effectuée.
+    </p>
+  </noscript>
+</section>
+
+<script>
+  import { initCarnetPanels } from '../scripts/carnet';
+  initCarnetPanels();
+</script>

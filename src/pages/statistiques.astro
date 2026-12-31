@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import StatisticsPanel from '../components/StatisticsPanel.astro';
+import { getContentMaps } from '../utils/collections';
+import { getEvolvingLibraryData } from '../utils/evolving-library-data';
+
+const maps = await getContentMaps();
+const data = getEvolvingLibraryData(maps, 'statistics-panel', 'read');
+---
+<BaseLayout
+  title="Statistiques de lecture"
+  description="Statistiques personnelles calculées depuis les livres lus et les reviews, avec couvertures de champs, sections datées et données locales séparées."
+  noindex={true}
+>
+  <PageHeader
+    eyebrow="Mon cahier lecture"
+    title="Statistiques de lecture"
+    description="Des agrégats calculés depuis les ShelfBook réels et les reviews. Les champs manquants restent visibles, les dates incertaines ne sont pas remplacées et les données locales sont isolées de la source."
+  />
+  <nav class="shelf-tabs" aria-label="Statistiques et mapmonde">
+    <a class="pill active" href="/statistiques" aria-current="page">Statistiques</a>
+    <a class="pill" href="/mapmonde">Mapmonde</a>
+  </nav>
+  <StatisticsPanel data={data} />
+</BaseLayout>

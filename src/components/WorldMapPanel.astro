@@ -1,0 +1,35 @@
+---
+import { mergeLibraryBooks, type EvolvingLibraryProps } from '../utils/library-model';
+import { serializeLibraryProps } from '../utils/library-renderer';
+import { computeWorldMapData, renderWorldMapHtml } from '../utils/world-map';
+import '../styles/world-map.css';
+
+interface Props {
+  data: EvolvingLibraryProps;
+  shareData?: boolean;
+}
+
+const { data, shareData = false } = Astro.props;
+const headingId = `${data.instanceId}-title`;
+const sourceBooks = mergeLibraryBooks(data.books);
+const initialData = computeWorldMapData(sourceBooks, 'pays');
+const initialHtml = renderWorldMapHtml(initialData);
+---
+<section
+  class="world-map-panel section"
+  aria-labelledby={headingId}
+  data-world-map-panel
+  data-instance-id={data.instanceId}
+  data-library-props={shareData ? undefined : serializeLibraryProps(data)}
+>
+  <h2 id={headingId} class="sr-only">Mapmonde littéraire</h2>
+  <div data-world-map-root set:html={initialHtml}></div>
+  <p class="world-map-status" data-world-map-status role="status" aria-live="polite"></p>
+  <noscript>
+    <p class="card world-map-noscript">La couche « Pays des livres » source est visible sans JavaScript. La commutation vers les nationalités et l’ajout des données locales nécessitent JavaScript ; aucune requête externe ni synchronisation Firebase/Netlify n’est effectuée.</p>
+  </noscript>
+</section>
+<script>
+  import { initWorldMapPanels } from '../scripts/world-map';
+  initWorldMapPanels();
+</script>

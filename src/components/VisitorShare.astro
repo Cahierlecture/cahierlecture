@@ -1,0 +1,149 @@
+---
+// Boutons de partage pour les visiteurs — liens directs vers les réseaux sociaux
+interface Props {
+  url: string;
+  title: string;
+  description?: string;
+}
+const { url, title, description = '' } = Astro.props;
+
+const encodedUrl = encodeURIComponent(url);
+const encodedTitle = encodeURIComponent(title);
+const encodedDesc = encodeURIComponent(description);
+
+const networks = [
+  {
+    name: 'Instagram',
+    icon: '📸',
+    href: `https://www.instagram.com/`,
+    color: '#e1306c',
+    copyLink: true,
+  },
+  {
+    name: 'Threads',
+    icon: '🧵',
+    href: `https://www.threads.net/intent/post?text=${encodedTitle}%20${encodedUrl}`,
+    color: '#000000',
+  },
+  {
+    name: 'Pinterest',
+    icon: '📌',
+    href: `https://pinterest.com/pin/create/button/?url=${encodedUrl}&description=${encodedTitle}`,
+    color: '#e60023',
+  },
+  {
+    name: 'WhatsApp',
+    icon: '💬',
+    href: `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`,
+    color: '#25d366',
+  },
+];
+---
+
+<div class="visitor-share" aria-label="Partager cette page">
+  <span class="visitor-share-label">Partager :</span>
+  <div class="visitor-share-buttons">
+    {networks.map((network) => (
+      network.copyLink ? (
+        <button
+          type="button"
+          class="visitor-share-btn"
+          data-copy-link={url}
+          data-copy-title={title}
+          title={`${network.name} — copie le lien pour le coller dans ton post`}
+          aria-label={`${network.name} — copier le lien`}
+          style={`--share-color: ${network.color}`}
+        >
+          <span class="visitor-share-icon" aria-hidden="true">{network.icon}</span>
+          <span class="visitor-share-name">{network.name}</span>
+        </button>
+      ) : (
+        <a
+          class="visitor-share-btn"
+          href={network.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`Partager sur ${network.name}`}
+          aria-label={`Partager sur ${network.name}`}
+          style={`--share-color: ${network.color}`}
+        >
+          <span class="visitor-share-icon" aria-hidden="true">{network.icon}</span>
+          <span class="visitor-share-name">{network.name}</span>
+        </a>
+      )
+    ))}
+  </div>
+</div>
+
+<script>
+  // Instagram ne permet pas le partage direct par URL : on copie le lien
+  document.querySelectorAll('[data-copy-link]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const url = btn.getAttribute('data-copy-link') || '';
+      const title = btn.getAttribute('data-copy-title') || '';
+      const text = `${title}\n${url}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<span class="visitor-share-icon">✓</span><span class="visitor-share-name">Lien copié !</span>';
+        setTimeout(() => { btn.innerHTML = originalHtml; }, 2500);
+      } catch {
+        window.prompt('Copie ce lien pour Instagram :', text);
+      }
+    });
+  });
+</script>
+
+<style>
+  .visitor-share {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+    margin-top: 20px;
+  }
+  .visitor-share-label {
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+  .visitor-share-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .visitor-share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-family: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .visitor-share-btn:hover {
+    background: var(--share-color);
+    border-color: var(--share-color);
+    color: #fff;
+    transform: translateY(-1px);
+  }
+  .visitor-share-icon {
+    font-size: 14px;
+    line-height: 1;
+  }
+  .visitor-share-name {
+    font-weight: 500;
+  }
+  @media (max-width: 600px) {
+    .visitor-share-name { display: none; }
+    .visitor-share-btn { padding: 8px 10px; }
+  }
+</style>

@@ -1,0 +1,302 @@
+---
+import type { AuthorEntry } from '../../utils/content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BookCard from '../../components/BookCard.astro';
+import ReviewCard from '../../components/ReviewCard.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import VisitorShare from '../../components/VisitorShare.astro';
+import Rating from '../../components/Rating.astro';
+import { getContentMaps } from '../../utils/collections';
+import { authorUrl, bookUrl } from '../../utils/content';
+import { getEvolvingBookData } from '../../utils/evolving-library-data';
+
+interface Props { author: AuthorEntry }
+export async function getStaticPaths() {
+  const { authors } = await getContentMaps();
+  return authors.map((author) => ({ params: { slug: author.data.slug }, props: { author } }));
+}
+const { author } = Astro.props;
+const { books, reviews, authorsById, booksById, reviewsByBookId } = await getContentMaps();
+
+const authorBooks = books.filter((book) => book.data.authorId === author.data.id);
+const bookIds = new Set(authorBooks.map((book) => book.data.id));
+const authorReviews = reviews.filter((review) => bookIds.has(review.data.bookId));
+const canonical = new URL(authorUrl(author.data.slug), Astro.site ?? Astro.url.origin).href;
+
+// Genres de prédilection (calculés depuis les livres)
+const genreCounts = new Map<string, number>();
+for (const book of authorBooks) {
+  for (const genre of book.data.genres) {
+    genreCounts.set(genre, (genreCounts.get(genre) ?? 0) + 1);
+  }
+}
+const topGenres = [...genreCounts.entries()]
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 5)
+  .map(([genre]) => genre);
+
+// Livres lus (avec note) vs à découvrir
+const booksWithRatings = authorBooks
+  .map((book) => {
+    const review = reviewsByBookId.get(book.data.id)?.[0];
+    const evolving = getEvolvingBookData(book, authorsById);
+    return {
+      book,
+      review,
+      rating: review?.data.rating ?? evolving.meta.myRating,
+      status: book.data.status,
+    };
+  })
+  .filter((item) => item.rating !== undefined || item.status === 'read');
+
+const wantToRead = authorBooks.filter((book) =>
+  book.data.status === 'wishlist' || book.data.status === 'pal' || book.data.status === 'to-discover'
+);
+
+// Livre préféré : celui déclaré dans le frontmatter, sinon le mieux noté
+const favoriteBook = author.data.favoriteBookId
+  ? booksById.get(author.data.favoriteBookId)
+  : booksWithRatings
+      .filter((item) => item.rating !== undefined)
+      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0]?.book;
+
+// Bibliographie : tous les livres de l'auteur dans le cahier, triés par année
+const bibliography = [...authorBooks].sort((a, b) => {
+  const yearA = a.data.year ?? 0;
+  const yearB = b.data.year ?? 0;
+  return yearA - yearB || a.data.title.localeCompare(b.data.title, 'fr');
+});
+---
+
+<BaseLayout title={author.data.name} description={author.data.bio || `Les livres et avis de ${author.data.name} dans Mon cahier lecture.`}>
+  <PageHeader eyebrow="Auteur / autrice" title={author.data.name} description={author.data.bio} />
+
+  <!-- Informations clés -->
+  <div class="author-facts">
+    {author.data.nationality && (
+      <div class="author-fact">
+        <span class="author-fact-label">🌍 Nationalité</span>
+        <span class="author-fact-value">{author.data.nationality}</span>
+      </div>
+    )}
+    {topGenres.length > 0 && (
+      <div class="author-fact">
+        <span class="author-fact-label">📚 Genres de prédilection</span>
+        <span class="author-fact-value">{topGenres.join(' · ')}</span>
+      </div>
+    )}
+    <div class="author-fact">
+      <span class="author-fact-label">📖 Dans le cahier</span>
+      <span class="author-fact-value">{authorBooks.length} livre{authorBooks.length > 1 ? 's' : ''} · {authorReviews.length} chronique{authorReviews.length > 1 ? 's' : ''}</span>
+    </div>
+  </div>
+
+  {author.data.literaryUniverse && (
+    <section class="section card" style="padding:20px 24px; border-left:4px solid var(--gold); background:var(--cream-2);">
+      <h2 style="font-size:20px; color:var(--forest-dark); margin-top:0;">🌌 Son univers littéraire</h2>
+      <p style="line-height:1.8; white-space:pre-line; margin:0;">{author.data.literaryUniverse}</p>
+    </section>
+  )}
+
+  <div class="hero-actions">
+    {author.data.links.website && <a class="button btn btn-ghost" href={author.data.links.website} target="_blank" rel="noopener noreferrer">Site de l'auteur</a>}
+    {author.data.links.babelio && <a class="button btn btn-ghost" href={author.data.links.babelio} target="_blank" rel="noopener noreferrer">Babelio</a>}
+    {author.data.links.instagram && <a class="button btn btn-ghost" href={author.data.links.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>}
+  </div>
+
+  {/* Livre préféré */}
+  {favoriteBook && (
+    <section class="section" aria-labelledby="author-favorite">
+      <h2 id="author-favorite" class="handwritten" style="font-size:28px;">❤️ Mon livre préféré de {author.data.name}</h2>
+      <div class="author-favorite-card card">
+        <BookCard book={favoriteBook} author={author} review={reviewsByBookId.get(favoriteBook.data.id)?.[0]} />
+        {(() => {
+          const fav = booksWithRatings.find((item) => item.book.data.id === favoriteBook.data.id);
+          return fav?.rating !== undefined ? (
+            <p class="author-favorite-rating">Ma note : <Rating rating={fav.rating} /> {fav.rating}/5</p>
+          ) : null;
+        })()}
+      </div>
+    </section>
+  )}
+
+  {/* Livres lus avec notes */}
+  {booksWithRatings.length > 0 && (
+    <section class="section" aria-labelledby="author-read">
+      <h2 id="author-read" class="handwritten" style="font-size:28px;">📗 Mes lectures de {author.data.name}</h2>
+      <p style="color:var(--ink-soft); font-size:14px;">Avec mes notes et chroniques.</p>
+      <div class="book-grid">
+        {booksWithRatings.map(({ book, review, rating }) => (
+          <div class="author-book-item">
+            <BookCard book={book} author={author} review={review} />
+            {rating !== undefined && (
+              <p class="author-book-rating">Ma note : <Rating rating={rating} /> {rating}/5</p>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {/* À découvrir */}
+  {(wantToRead.length > 0 || (author.data.wantToDiscover?.length ?? 0) > 0) && (
+    <section class="section" aria-labelledby="author-wishlist">
+      <h2 id="author-wishlist" class="handwritten" style="font-size:28px;">🔖 À découvrir encore</h2>
+      {wantToRead.length > 0 && (
+        <div class="book-grid" style="margin-bottom:16px;">
+          {wantToRead.map((book) => (
+            <BookCard book={book} author={author} />
+          ))}
+        </div>
+      )}
+      {(author.data.wantToDiscover?.length ?? 0) > 0 && (
+        <ul class="author-wishlist-titles">
+          {author.data.wantToDiscover.map((title) => <li>{title}</li>)}
+        </ul>
+      )}
+    </section>
+  )}
+
+  {/* Bibliographie complète */}
+  <section class="section" aria-labelledby="author-biblio">
+    <h2 id="author-biblio" class="handwritten" style="font-size:28px;">📚 Bibliographie dans le cahier</h2>
+    <p style="color:var(--ink-soft); font-size:14px;">Tous les livres de {author.data.name} présents dans le cahier, par ordre chronologique.</p>
+    <div class="author-biblio-list">
+      {bibliography.map((book) => {
+        const review = reviewsByBookId.get(book.data.id)?.[0];
+        return (
+          <a class="author-biblio-item" href={bookUrl(book.data.slug)}>
+            <span class="author-biblio-year">{book.data.year ?? '—'}</span>
+            <span class="author-biblio-title">{book.data.title}</span>
+            {review?.data.rating !== undefined && (
+              <span class="author-biblio-rating">{'★'.repeat(Math.round(review.data.rating))}${'☆'.repeat(5 - Math.round(review.data.rating))}</span>
+            )}
+            {book.data.publisher && <span class="author-biblio-publisher">{book.data.publisher}</span>}
+          </a>
+        );
+      })}
+    </div>
+  </section>
+
+  {/* Chroniques */}
+  {authorReviews.length > 0 && (
+    <section class="section" aria-labelledby="author-reviews">
+      <h2 id="author-reviews" class="handwritten" style="font-size:28px;">✍️ Mes chroniques</h2>
+      <div class="review-grid">
+        {authorReviews.map((review) => <ReviewCard review={review} book={booksById.get(review.data.bookId)} author={author} />)}
+      </div>
+    </section>
+  )}
+
+  <VisitorShare
+    url={canonical}
+    title={`${author.data.name} | Mon cahier lecture`}
+    description={author.data.bio || `Les livres et avis de ${author.data.name}`}
+  />
+</BaseLayout>
+
+<style>
+  .author-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .author-fact {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 18px;
+    background: var(--cream-2);
+    border-radius: 10px;
+    min-width: 180px;
+  }
+  .author-fact-label {
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+  .author-fact-value {
+    font-size: 15px;
+    color: var(--forest-dark);
+    font-weight: 600;
+  }
+  .author-favorite-card {
+    max-width: 300px;
+    padding: 16px;
+  }
+  .author-favorite-rating {
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--gold-text);
+    font-weight: 600;
+  }
+  .author-book-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .author-book-rating {
+    font-size: 13px;
+    color: var(--gold-text);
+    margin: 0;
+    padding-left: 4px;
+  }
+  .author-wishlist-titles {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .author-wishlist-titles li {
+    padding: 10px 16px;
+    background: var(--cream-2);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .author-wishlist-titles li::before {
+    content: '📖 ';
+  }
+  .author-biblio-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .author-biblio-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--ink);
+    transition: background .15s;
+  }
+  .author-biblio-item:hover {
+    background: var(--cream-2);
+  }
+  .author-biblio-year {
+    font-size: 13px;
+    color: var(--gold-text);
+    font-weight: 700;
+    min-width: 40px;
+  }
+  .author-biblio-title {
+    flex: 1;
+    font-weight: 600;
+    color: var(--forest-dark);
+    font-size: 14.5px;
+  }
+  .author-biblio-rating {
+    color: var(--gold);
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  .author-biblio-publisher {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+</style>

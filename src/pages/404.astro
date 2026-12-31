@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+---
+<BaseLayout title="Page introuvable" description="Cette page n’existe pas ou a été déplacée." noindex={true}>
+  <PageHeader eyebrow="Erreur 404" title="Cette page s’est égarée" description="Le livre ou la page demandée n’existe pas à cette adresse. Tu peux repartir de l’accueil ou utiliser la recherche." />
+  <div class="hero-actions">
+    <a class="button btn btn-primary" href="/">Revenir à l’accueil</a>
+    <a class="button btn btn-ghost" href="/recherche">Rechercher un livre</a>
+  </div>
+</BaseLayout>

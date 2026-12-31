@@ -1,0 +1,85 @@
+/* ============================================================
+   MODE VITRINE — Site public en lecture seule
+   Masque tous les contrôles d'édition pour les visiteurs.
+   L'édition se fait exclusively via /admin (Decap CMS).
+   ============================================================ */
+
+/* Boutons d'action de la carte "Reprendre ma lecture" */
+.continue-actions,
+[data-continue-action] {
+  display: none !important;
+}
+
+/* Boutons d'édition dans la bibliothèque évolutive */
+/* NOTE : on ne masque PAS .spine (les tranches de livres) — ce sont des liens
+   de lecture vers la fiche livre, pas des boutons d'édition. */
+[data-action="edit-book"]:not(.spine),
+[data-action="add-book"],
+[data-action="quick-read"],
+[data-action="export-local"],
+[data-action="reset-local"],
+[data-action="close-dialog"] {
+  display: none !important;
+}
+
+/* Les tranches restent cliquables (lien vers la fiche livre) */
+.spine[data-action="edit-book"] {
+  display: block;
+  cursor: pointer;
+}
+
+/* Le dialogue d'édition de suivi */
+.evolving-dialog,
+.evolving-edit-dialog,
+[data-evolving-dialog] {
+  display: none !important;
+}
+
+/* Les actions locales (export / reset) */
+.evolving-local-actions,
+.evolving-local-warning {
+  display: none !important;
+}
+
+/* Navigation owner (espace privé) */
+[data-owner-nav],
+[data-owner-panel],
+[data-owner-locked],
+[data-owner-setup],
+[data-owner-unlock] {
+  display: none !important;
+}
+
+/* Le curseur sur les tranches de livres ne doit pas suggérer l'édition */
+.spine[data-action="edit-book"] {
+  cursor: pointer; /* reste cliquable pour voir la fiche livre */
+}
+
+/* Masquer les info-bulles qui mentionnent la modification */
+.shelf-hover-card [data-action] {
+  display: none !important;
+}
+
+/* ============================================================
+   Formulaire d'édition sur les fiches livres (ancien système
+   localStorage — remplacé par /admin Decap CMS)
+   ============================================================ */
+
+/* Toute la zone "Mon suivi de lecture" éditable sur les fiches */
+#modifier,
+.book-personal-zone {
+  display: none !important;
+}
+
+/* Le récapitulatif "Mon suivi" dans l'onglet À propos (données personnelles) */
+[data-book-personal-recap],
+.book-recap-title,
+[data-book-personal-header] {
+  display: none !important;
+}
+
+/* Le formulaire de suivi livre */
+[data-book-form],
+[data-book-locked] {
+  display: none !important;
+}

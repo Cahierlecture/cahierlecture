@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import WorldMapPanel from '../components/WorldMapPanel.astro';
+import { getContentMaps } from '../utils/collections';
+import { getEvolvingLibraryData } from '../utils/evolving-library-data';
+
+const maps = await getContentMaps();
+const data = getEvolvingLibraryData(maps, 'world-map-panel', 'read');
+---
+<BaseLayout
+  title="Mapmonde littéraire"
+  description="Carte personnelle des pays des livres lus et des nationalités des auteurs, calculée localement depuis les informations des ShelfBook."
+  noindex={true}
+>
+  <PageHeader
+    eyebrow="Lectures autour du monde"
+    title="Mapmonde littéraire"
+    description="Deux couches commutables, des alias normalisés et un passeport avec les livres et auteurs distincts. Les labels non mappés restent séparés et aucune requête externe n’est nécessaire."
+  />
+  <nav class="shelf-tabs" aria-label="Statistiques et mapmonde">
+    <a class="pill" href="/statistiques">Statistiques</a>
+    <a class="pill active" href="/mapmonde" aria-current="page">Mapmonde</a>
+  </nav>
+  <WorldMapPanel data={data} />
+</BaseLayout>

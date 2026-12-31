@@ -1,0 +1,19 @@
+---
+import { getEntry, render } from 'astro:content';
+import type { PageEntry } from '../utils/content';
+
+const entry = await getEntry('pages', 'faq') as PageEntry | undefined;
+const Content = entry ? (await render(entry)).Content : null;
+---
+{entry && Content && (
+  <details class="card home-faq section">
+    <summary>
+      <span class="handwritten">Questions fréquentes</span>
+      <span class="faq-summary-action">Ouvrir les réponses</span>
+    </summary>
+    {entry.data.validation === 'requise' && <p class="validation-warning">Cette FAQ décrit la prévisualisation réelle et doit être relue puis validée par Marine avant publication.</p>}
+    <div class="prose">
+      <Content />
+    </div>
+  </details>
+)}

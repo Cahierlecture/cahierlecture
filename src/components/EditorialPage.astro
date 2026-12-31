@@ -1,0 +1,33 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../site';
+import type { PageEntry } from '../utils/content';
+
+interface Props {
+  pageId: string;
+}
+const { pageId } = Astro.props;
+const entry = await getEntry('pages', pageId) as PageEntry | undefined;
+if (!entry) throw new Error(`Page éditoriale introuvable : ${pageId}`);
+if (!siteConfig.demoMode && entry.data.validation === 'requise') {
+  throw new Error(`Page non validée, build de production refusé : ${pageId}`);
+}
+const { Content } = await render(entry);
+---
+<BaseLayout title={entry.data.title} description={entry.data.description} noindex={entry.data.noindex || entry.data.validation === 'requise'}>
+  <article class="card editorial-card">
+    <header class="pageheader page-header">
+      <h1>{entry.data.title}</h1>
+      <p class="page-intro">{entry.data.description}</p>
+    </header>
+    {entry.data.validation === 'requise' && (
+      <p class="validation-warning" role="note">
+        <strong>Validation requise :</strong> cette page décrit la prévisualisation et doit être relue puis validée par Marine avant publication.
+      </p>
+    )}
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>

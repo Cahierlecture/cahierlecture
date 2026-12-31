@@ -1,0 +1,78 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import BookCard from '../components/BookCard.astro';
+import { getContentMaps } from '../utils/collections';
+
+const { books, authorsById, reviewsByBookId } = await getContentMaps();
+
+// Livres auto-édités, triés par titre
+const autoEditedBooks = books
+  .filter((b) => b.data.autoEdited)
+  .sort((a, b) => a.data.title.localeCompare(b.data.title, 'fr'));
+
+// Livres auto-édités avec une chronique publiée
+const withReviews = autoEditedBooks.filter((b) => (reviewsByBookId.get(b.data.id)?.length ?? 0) > 0);
+---
+
+<BaseLayout
+  title="Livres auto-édités — Mon cahier lecture"
+  description="La vitrine des talents indépendants : livres auto-édités lus et chroniqués sur Mon cahier lecture."
+>
+  <PageHeader
+    eyebrow="Talents indépendants"
+    title="La vitrine auto-éditée"
+    description={`${autoEditedBooks.length} livre${autoEditedBooks.length > 1 ? 's' : ''} auto-édité${autoEditedBooks.length > 1 ? 's' : ''} lu${autoEditedBooks.length > 1 ? 's' : ''} et chroniqué${autoEditedBooks.length > 1 ? 's' : ''} sur le cahier. Découvre des voix indépendantes et soutient les autrices et auteurs auto-édités.`}
+  />
+
+  {autoEditedBooks.length === 0 ? (
+    <div class="empty empty-state">
+      <h2>Bientôt des pépites indépendantes</h2>
+      <p>Les livres auto-édités chroniqués apparaîtront ici au fil des lectures.</p>
+      <a class="button btn btn-ghost" href="/bibliotheque">Parcourir la bibliothèque</a>
+    </div>
+  ) : (
+    <>
+      <!-- Livres avec chronique → mis en avant -->
+      {withReviews.length > 0 && (
+        <section class="section" aria-labelledby="auto-reviews-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Coups de cœur indépendants</p>
+              <h2 id="auto-reviews-title" class="handwritten">Chroniqués sur le cahier</h2>
+            </div>
+          </div>
+          <div class="book-grid">
+            {withReviews.map((book) => (
+              <BookCard
+                book={book}
+                author={authorsById.get(book.data.authorId)}
+                review={reviewsByBookId.get(book.data.id)?.[0]}
+                loading="eager"
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- Tous les livres auto-édités -->
+      <section class="section" aria-labelledby="auto-all-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Toute la vitrine</p>
+            <h2 id="auto-all-title" class="handwritten">Tous les auto-édités</h2>
+          </div>
+        </div>
+        <div class="book-grid">
+          {autoEditedBooks.map((book) => (
+            <BookCard
+              book={book}
+              author={authorsById.get(book.data.authorId)}
+              review={reviewsByBookId.get(book.data.id)?.[0]}
+            />
+          ))}
+        </div>
+      </section>
+    </>
+  )}
+</BaseLayout>

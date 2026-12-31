@@ -1,0 +1,16 @@
+---
+interface Props {
+  currentPage: number;
+  totalPages: number;
+  basePath: string;
+}
+const { currentPage, totalPages, basePath } = Astro.props;
+const pageUrl = (page: number) => page === 1 ? basePath : `${basePath}/page/${page}`;
+---
+{totalPages > 1 && (
+  <nav class="carnet-nav pagination" aria-label="Pagination">
+    {currentPage > 1 ? <a class="btn btn-ghost btn-sm" href={pageUrl(currentPage - 1)} rel="prev">← Page précédente</a> : <span />}
+    <span class="carnet-nav-label">Page {currentPage} / {totalPages}</span>
+    {currentPage < totalPages ? <a class="btn btn-ghost btn-sm" href={pageUrl(currentPage + 1)} rel="next">Page suivante →</a> : <span />}
+  </nav>
+)}

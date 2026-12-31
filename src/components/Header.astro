@@ -1,0 +1,47 @@
+---
+import LegacyIcon from './LegacyIcon.astro';
+
+const pathname = Astro.url.pathname;
+const links = [
+  { href: '/', label: 'Accueil', icon: 'house', match: (path: string) => path === '/' },
+  { href: '/bibliotheque', label: 'Bibliothèque', icon: 'bookstack', match: (path: string) => path.startsWith('/bibliotheque') || path.startsWith('/livres') || path.startsWith('/avis') || path.startsWith('/auteurs') },
+  { href: '/decouverte', label: 'Découvrir', icon: 'compass', match: (path: string) => path.startsWith('/decouverte') || path.startsWith('/recherche') || path.startsWith('/statistiques') || path.startsWith('/defis') || path.startsWith('/mapmonde') },
+  { href: '/bilan', label: 'Bilan', icon: 'trophy', match: (path: string) => path.startsWith('/bilan') },
+  { href: '/comparateur', label: 'Comparer', icon: 'scale', match: (path: string) => path.startsWith('/comparateur') },
+  { href: '/sagas', label: 'Sagas', icon: 'oldbook', match: (path: string) => path.startsWith('/sagas') },
+  { href: '/auto-editions', label: 'Auto-édition', icon: 'feather', match: (path: string) => path.startsWith('/auto-editions') },
+] as const;
+---
+<div id="sidebar">
+  <a class="brand" id="brandLogo" href="/" aria-label="Mon cahier lecture — Accueil" title="Mon cahier lecture">📚</a>
+  <nav class="main-nav" aria-label="Navigation principale" data-navigation>
+    {links.map((link) => {
+      const active = link.match(pathname);
+      return (
+        <a
+          class={active ? 'navbtn active' : 'navbtn'}
+          href={link.href}
+          aria-current={active ? 'page' : undefined}
+          aria-label={link.label}
+          title={link.label}
+        >
+          <span class="navicon" aria-hidden="true"><LegacyIcon name={link.icon} size={22} /></span>
+          <span>{link.label}</span>
+        </a>
+      );
+    })}
+  </nav>
+  <div class="sidebar-spacer"></div>
+  <button id="btnToggleDark" class="navbtn sidebar-control" type="button" aria-pressed="false" aria-label="Activer le mode sombre" title="Mode sombre">
+    <span id="darkModeIcon" class="control-icon" aria-hidden="true">🌙</span>
+    <span>Mode sombre</span>
+  </button>
+  <button id="btnToggleQuiet" class="navbtn sidebar-control" type="button" aria-pressed="false" aria-label="Masquer les décorations" title="Sans décor">
+    <span id="quietModeIcon" class="control-icon" aria-hidden="true">🌿</span>
+    <span>Sans décor</span>
+  </button>
+  <div class="text-size-controls" role="group" aria-label="Taille du texte">
+    <button id="btnTextSmaller" class="text-size-control" type="button" title="Texte plus petit" aria-label="Réduire la taille du texte">A-</button>
+    <button id="btnTextLarger" class="text-size-control" type="button" title="Texte plus grand" aria-label="Agrandir la taille du texte">A+</button>
+  </div>
+</div>

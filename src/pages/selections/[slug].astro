@@ -1,0 +1,157 @@
+---
+import { getCollection } from 'astro:content';
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BookCard from '../../components/BookCard.astro';
+import VisitorShare from '../../components/VisitorShare.astro';
+import { getContentMaps } from '../../utils/collections';
+
+export async function getStaticPaths() {
+  const selections = await getCollection('selections');
+  return selections
+    .filter((s) => !s.data.draft)
+    .map((selection) => ({
+      params: { slug: selection.data.slug },
+      props: { selection },
+    }));
+}
+
+const { selection } = Astro.props;
+const { booksById, authorsById, reviewsByBookId } = await getContentMaps();
+
+// Résoudre les livres de la sélection
+const selectionBooks = selection.data.books
+  .map((entry) => ({
+    entry,
+    book: booksById.get(entry.bookId),
+  }))
+  .filter((item) => item.book !== undefined);
+
+const canonical = new URL(`/selections/${selection.data.slug}`, Astro.site ?? Astro.url.origin).href;
+---
+
+<BaseLayout
+  title={selection.data.title}
+  description={selection.data.description}
+  type="article"
+>
+  <article class="selection-page">
+    <header class="selection-header">
+      <p class="eyebrow">Sélection thématique</p>
+      <h1 class="handwritten" style="font-size:38px;">{selection.data.title}</h1>
+      <p class="selection-description">{selection.data.description}</p>
+    </header>
+
+    {selection.data.intro && (
+      <section class="selection-intro card" style="padding:24px 28px; border-left:4px solid var(--gold); background:var(--cream-2);">
+        <h2 style="font-size:20px; color:var(--forest-dark); margin-top:0;">📖 Pourquoi cette sélection ?</h2>
+        <div class="prose" style="line-height:1.8; white-space:pre-line;">{selection.data.intro}</div>
+      </section>
+    )}
+
+    {selection.data.criteria && (
+      <section class="selection-criteria" style="margin:20px 0; padding:16px 20px; background:var(--paper); border:1px dashed var(--line); border-radius:10px;">
+        <h3 style="font-size:16px; color:var(--gold-text); margin-top:0;">🎯 Mes critères</h3>
+        <p style="line-height:1.7; white-space:pre-line; margin:0; color:var(--ink-soft);">{selection.data.criteria}</p>
+      </section>
+    )}
+
+    <section class="selection-books" style="margin-top:32px;">
+      <h2 class="handwritten" style="font-size:28px;">Les livres de cette sélection</h2>
+      <div class="selection-book-list">
+        {selectionBooks.map(({ entry, book }, index) => {
+          const author = book ? authorsById.get(book.data.authorId) : undefined;
+          const review = book ? reviewsByBookId.get(book.data.id)?.[0] : undefined;
+          return (
+            <div class="selection-book-item">
+              <div class="selection-book-number">{index + 1}</div>
+              <div class="selection-book-card">
+                {book && <BookCard book={book} author={author} review={review} />}
+              </div>
+              {entry.note && (
+                <div class="selection-book-note">
+                  <p class="selection-note-label">💬 Mon avis sur ce livre :</p>
+                  <p class="selection-note-text">{entry.note}</p>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+
+    <VisitorShare
+      url={canonical}
+      title={`${selection.data.title} | Mon cahier lecture`}
+      description={selection.data.description}
+    />
+  </article>
+</BaseLayout>
+
+<style>
+  .selection-header {
+    margin-bottom: 28px;
+  }
+  .selection-description {
+    font-size: 17px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    max-width: 700px;
+  }
+  .selection-book-list {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    margin-top: 20px;
+  }
+  .selection-book-item {
+    display: grid;
+    grid-template-columns: 40px 200px 1fr;
+    gap: 20px;
+    align-items: start;
+    padding: 20px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .selection-book-number {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--gold);
+    font-family: 'Caveat', cursive;
+    text-align: center;
+    padding-top: 8px;
+  }
+  .selection-book-card {
+    min-width: 0;
+  }
+  .selection-book-note {
+    padding: 12px 16px;
+    background: var(--cream-2);
+    border-radius: 8px;
+    border-left: 3px solid var(--gold);
+  }
+  .selection-note-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gold-text);
+    margin: 0 0 6px;
+  }
+  .selection-note-text {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ink);
+    margin: 0;
+    white-space: pre-line;
+  }
+  @media (max-width: 760px) {
+    .selection-book-item {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .selection-book-number {
+      text-align: left;
+      padding-top: 0;
+    }
+  }
+</style>

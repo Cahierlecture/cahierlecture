@@ -1,0 +1,48 @@
+---
+import type { EvolvingLibraryProps } from '../utils/library-model';
+import { serializeLibraryProps } from '../utils/library-renderer';
+import { DISCOVER_GENRES, recommendBooks } from '../utils/recommendations';
+import { recommendationCardsHtml } from '../utils/recommendation-renderer';
+import '../styles/discover-recommendations.css';
+
+interface Props { data: EvolvingLibraryProps }
+const { data } = Astro.props;
+const initial = recommendBooks(data.books, {}, { genres: [], length: '' });
+---
+<section id="recommandations" class="section discover-recommendations" data-discover-recommendations data-library-props={serializeLibraryProps(data)} aria-labelledby="recommendations-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Rien que pour toi, sur cet appareil</p>
+      <h2 id="recommendations-title" class="handwritten">Des rapprochements à explorer</h2>
+    </div>
+  </div>
+  <p>Choisis tes genres et, si tu veux, une longueur. Les suggestions partent des livres du catalogue qui ne sont pas dans ta bibliothèque, puis excluent tes ajouts locaux. L’indice explique des rapprochements de métadonnées : ce n’est ni une note scientifique ni une tendance communautaire.</p>
+  <form class="card recommendation-preferences" data-discover-form>
+    <fieldset>
+      <legend>Genres souhaités</legend>
+      <div class="recommendation-chips">
+        {DISCOVER_GENRES.map((genre) => <label class="pill"><input type="checkbox" name="genres" value={genre}> <span>{genre}</span></label>)}
+      </div>
+    </fieldset>
+    <label>Longueur
+      <select name="length" data-discover-length>
+        <option value="">Peu importe</option>
+        <option value="court">Court — moins de 250 pages</option>
+        <option value="moyen">Moyen — 250 à 450 pages</option>
+        <option value="long">Long — plus de 450 pages</option>
+      </select>
+    </label>
+    <div class="hero-actions">
+      <button class="btn btn-primary" type="submit">Actualiser mes suggestions</button>
+      <button class="btn btn-ghost" type="button" data-discover-reset>Réinitialiser les préférences</button>
+    </div>
+    <p class="owner-small">Préférences enregistrées uniquement dans ce navigateur. Sans genre choisi, les rapprochements utilisent tes lectures réelles déjà documentées.</p>
+  </form>
+  <p data-discover-status role="status" aria-live="polite"></p>
+  <div data-discover-results set:html={recommendationCardsHtml(initial)}></div>
+  <noscript><p class="validation-warning">Les préférences et les boutons de suivi nécessitent JavaScript. Les suggestions initiales et les fiches restent consultables sans script.</p></noscript>
+</section>
+<script>
+  import { initDiscoverRecommendations } from '../scripts/discover-recommendations';
+  initDiscoverRecommendations();
+</script>

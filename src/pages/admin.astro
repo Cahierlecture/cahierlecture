@@ -1,0 +1,2371 @@
+---
+// Page d'administration — édition visuelle dans l'esthétique du site
+// Accessible sur /admin, protégée par mot de passe en production.
+import '../styles/admin.css';
+import { getContentMaps } from '../utils/collections';
+import { getEvolvingBookData } from '../utils/evolving-library-data';
+import listsData from '../data/admin-lists.json';
+import { getCollection } from 'astro:content';
+
+const { books, authors, authorsById } = await getContentMaps();
+const sortedBooks = [...books].sort((a, b) => a.data.title.localeCompare(b.data.title, 'fr'));
+const sortedAuthors = [...authors].sort((a, b) => a.data.name.localeCompare(b.data.name, 'fr'));
+
+// Données fusionnées (frontmatter + métadonnées générées) pour le pré-remplissage
+const booksWithReading = sortedBooks.map((b) => {
+  const evolving = getEvolvingBookData(b, authorsById);
+  const fm = b.data.reading; // Frontmatter (sauvegardes admin) — prioritaire
+  const gen = evolving.entryDetails; // Données générées — fallback
+  return {
+    book: b,
+    reading: {
+      progress: fm?.progress ?? evolving.meta.progress,
+      currentPage: fm?.currentPage ?? evolving.meta.currentPage,
+      myRating: fm?.myRating ?? evolving.meta.myRating,
+      dateDebut: fm?.dateDebut ?? gen?.dateDebut,
+      dateLecture: fm?.dateLecture ?? evolving.meta.dateLecture,
+      rediscover: fm?.rediscover ?? evolving.meta.rediscover,
+      inOwnerLibrary: fm?.inOwnerLibrary ?? evolving.meta.inOwnerLibrary,
+      emotions: fm?.emotions ?? gen?.emotions,
+      rythme: fm?.rythme ?? gen?.rythme,
+      ambianceLecture: fm?.ambianceLecture ?? gen?.ambiance,
+      boisson: fm?.boisson ?? gen?.boisson,
+      triggers: fm?.triggers ?? gen?.triggers,
+      univers: fm?.univers ?? gen?.univers,
+      structure: fm?.structure ?? gen?.structure,
+      personnages: fm?.personnages ?? gen?.characters,
+      themes: fm?.themes ?? gen?.themes,
+      lieuLecture: fm?.lieuLecture ?? gen?.lieuLecture,
+      musiqueLecture: fm?.musiqueLecture ?? gen?.musiqueLecture,
+      citation: fm?.citation ?? gen?.citation,
+      anecdote: fm?.anecdote,
+      luEnUnJour: fm?.luEnUnJour ?? gen?.luEnUnJour,
+      nuitBlanche: fm?.nuitBlanche ?? gen?.nuitBlanche,
+      enLC: fm?.enLC ?? gen?.enLC,
+      servicePresse: fm?.servicePresse ?? gen?.servicePresse,
+      relecture: fm?.relecture ?? gen?.relecture,
+      ambianceRoman: fm?.ambianceRoman ?? gen?.ambianceRoman,
+      pays: fm?.pays ?? gen?.pays,
+      periode: fm?.periode ?? gen?.periode,
+      lieux: fm?.lieux ?? gen?.lieux,
+      prix: fm?.prix ?? gen?.prix,
+      nationalite: fm?.nationalite ?? gen?.nationalite,
+      difficulte: fm?.difficulte ?? gen?.difficulte,
+      violence: fm?.violence ?? gen?.violence,
+      romance: fm?.romance ?? gen?.romance,
+      rythmeRoman: fm?.rythmeRoman ?? gen?.rythmeRoman,
+      subRatings: fm?.subRatings ?? gen?.subRatings,
+    },
+  };
+});
+
+// Livres auto-édités (pour l'onglet dédié)
+const autoEditedBooks = sortedBooks.filter((b) => b.data.autoEdited);
+
+// Sélections thématiques
+const allSelections = await getCollection('selections');
+const sortedSelections = allSelections.sort((a, b) => a.data.order - b.data.order);
+
+// Listes de pastilles (reprises de l'interface d'origine)
+const EMOTIONS = [
+  { label: '😊 Heureux', value: 'heureux' }, { label: '🥹 Ému', value: 'emu' },
+  { label: '😲 Surpris', value: 'surpris' }, { label: '😰 Stressé', value: 'stresse' },
+  { label: '🤩 Fasciné', value: 'fascine' }, { label: '😌 Apaisé', value: 'apaise' },
+  { label: '🥰 Attaché', value: 'attache' }, { label: '😞 Déçu', value: 'decu' },
+  { label: '🥱 Ennuyé', value: 'ennuye' }, { label: '😢 Triste', value: 'triste' },
+  { label: '😟 Anxieux', value: 'anxieux' }, { label: '😄 Amusé', value: 'amuse' },
+  { label: '✨ Inspiré', value: 'inspire' }, { label: '😱 Choqué', value: 'choque' },
+  { label: '🌅 Nostalgique', value: 'nostalgique' }, { label: '😤 Frustré', value: 'frustre' },
+  { label: '🤯 Émerveillé', value: 'emerveille' }, { label: '😨 Effrayé', value: 'effraye' },
+  { label: '💫 Bouleversé', value: 'bouleverse' }, { label: '😠 Révolté', value: 'revolte' },
+  { label: '🥺 Vulnérable', value: 'vulnerable' },
+];
+
+const TRIGGERS = [
+  'Violence', 'Deuil', 'Maladie / cancer', 'Abus', 'Suicide',
+  'Contenu sexuel', 'Addiction', 'Guerre', 'Maltraitance animale',
+];
+
+const RYTHMES = [
+  { label: '🐢 Lent', value: 'lent' },
+  { label: '🚶 Moyen', value: 'moyen' },
+  { label: '⚡ Impossible à lâcher', value: 'impossible' },
+];
+
+const AMBIANCES_LECTURE = [
+  { label: '🌧️ Pluie', value: 'pluie' }, { label: '☀️ Soleil', value: 'soleil' },
+  { label: '🌙 Nuit', value: 'nuit' }, { label: '🧳 Voyage', value: 'voyage' },
+  { label: '🛋️ Cocooning', value: 'cocooning' }, { label: '🔥 Cheminée', value: 'cheminee' },
+  { label: '🏖️ Plage', value: 'plage' },
+];
+
+const BOISSONS = [
+  { label: '🍵 Thé', value: 'the' }, { label: '☕ Café', value: 'cafe' },
+  { label: '🍫 Chocolat chaud', value: 'chocolat' }, { label: '🍷 Vin', value: 'vin' },
+  { label: '🍸 Cocktail', value: 'cocktail' }, { label: '💧 Eau', value: 'eau' },
+  { label: '🥤 Soda', value: 'soda' }, { label: '🚫 Rien', value: 'rien' },
+];
+
+const STATUTS = [
+  { label: '🔖 Wishlist (envie)', value: 'wishlist' },
+  { label: '📚 À lire (PAL)', value: 'pal' },
+  { label: '📖 En cours', value: 'reading' },
+  { label: '✅ Lu', value: 'read' },
+  { label: '⏸️ Abandonné', value: 'abandoned' },
+];
+
+// --- Univers (décor de l'histoire) ---
+const UNIVERS = [
+  { label: '🌲 Forêts', value: 'forets' },
+  { label: '🌊 Mer / bord de mer', value: 'mer' },
+  { label: '🏘️ Villages', value: 'villages' },
+  { label: '🚂 Trains', value: 'trains' },
+  { label: '☕ Cafés', value: 'cafes' },
+  { label: '⛰️ Montagnes', value: 'montagnes' },
+  { label: '🏰 Châteaux', value: 'chateaux' },
+  { label: '🌾 Campagnes', value: 'campagnes' },
+  { label: '🏙️ Ville / métropole', value: 'ville' },
+  { label: '🏥 Hôpital / clinique', value: 'hopital' },
+  { label: '🚓 Commissariat / tribunal', value: 'commissariat' },
+  { label: '💼 Bureau / lieu de travail', value: 'bureau' },
+  { label: '🎖️ Front de guerre', value: 'guerre' },
+  { label: '🏫 École / université', value: 'ecole' },
+  { label: '🔒 Prison', value: 'prison' },
+  { label: '🚜 Ferme / ranch', value: 'ferme' },
+  { label: '🏝️ Île isolée', value: 'ile' },
+  { label: '🚀 Futur / spatial', value: 'futur' },
+  { label: '🧙 Monde magique', value: 'magique' },
+  { label: '🏪 Commerce / boutique', value: 'commerce' },
+  { label: '🍽️ Restaurant / cuisine', value: 'restaurant' },
+  { label: '🎭 Théâtre / cinéma', value: 'theatre' },
+  { label: '🎪 Cirque / fête foraine', value: 'cirque' },
+  { label: '⛺ Camp / militaire', value: 'camp' },
+  { label: '🏚️ Quartier populaire', value: 'quartier' },
+  { label: '🏖️ Station balnéaire', value: 'balneaire' },
+  { label: '🏠 Maison de retraite', value: 'retraite' },
+  { label: '🛋️ Cabinet psy', value: 'cabinet-psy' },
+  { label: '🔬 Laboratoire', value: 'labo' },
+  { label: '✈️ Aéroport / voyage', value: 'aeroport' },
+  { label: '🏛️ Musée / galerie', value: 'musee' },
+  { label: '📚 Bibliothèque', value: 'bibliotheque' },
+  { label: '⛪ Église / monastère', value: 'eglise' },
+  { label: '🪦 Cimetière', value: 'cimetiere' },
+  { label: '🏨 Hôtel', value: 'hotel' },
+  { label: '🎪 Parc d\'attractions', value: 'parc' },
+  { label: '🌉 Pont / frontière', value: 'frontiere' },
+  { label: '🏚️ Maison hantée', value: 'hantee' },
+  { label: '🌌 Autre monde / parallèle', value: 'parallele' },
+];
+
+// --- Structure narrative ---
+const STRUCTURES = [
+  'Récit choral (multi-POV)', 'Huis clos', 'Enquête / mystère',
+  'Voyage initiatique', 'Romance principale', 'Non-linéaire / frise temporelle',
+  'Épistolaire', 'Double temporalité', 'Compte à rebours',
+  'Confession / récit à la première personne',
+  'Narration à la première personne', 'Narration à la troisième personne',
+  'Fresque historique multi-générationnelle', 'Faux-semblants / twist final',
+  'Narration alternée (2 voix)', 'Flashbacks fréquents',
+  'Prologue / épilogue marquants', 'Journal intime',
+  'Récit dans le récit (mise en abyme)', 'Chronologie inversée',
+  'Narration à la deuxième personne', 'Narrateur non fiable',
+  'Mono-POV strict', 'Multi-POV aux voix distinctes',
+  'Éllipses temporelles', 'Boucle temporelle',
+  'Chapitres courts / fragments', 'Cliffhangers fréquents',
+  'Mystère élucidé en fin', 'Ouvert / fin ambiguë',
+  'Quête / pursuit', 'Survie / résistance',
+  'Rédemption / second chance', 'Tragédie annoncée',
+];
+
+// --- Personnages / traits marquants ---
+const PERSONNAGES = [
+  'Héroïne forte', 'Anti-héros', 'Personnages queer', 'Famille complexe',
+  'Duo ennemis-amants', 'Mentor marquant', 'Personnages moralement gris',
+  'Casting choral', 'Rigoureux', 'Intelligent', 'Réservé',
+  'En quête de ses origines', 'Talentueux', 'Visionnaire',
+  'Animé par le désir de laisser une trace', 'Exubérant',
+  'Enfant prodige', 'Personnage âgé', 'Étranger / outsider',
+  'Personnage neuroatypique', 'Immigré / exilé', 'Personnage en deuil',
+  'Ancien criminel', 'Policier / détective', 'Journaliste / écrivain',
+  'Scientifique / chercheur', 'Artiste / musicien', 'Héritier / riche',
+  'Personnage précaire', 'Parent solo', 'Couple en crise',
+  'Amitié forte / duo d\'amis', 'Rivalité fraternelle', 'Secret de famille',
+  'Manipulateur', 'Bienveillant / protecteur', 'Amnésique',
+  'Double identité', 'Revenant / fantôme', 'Personnage saké / brisé',
+  'Quête de vengeance', 'Rédemption en cours', 'Personnage lumpene',
+  'Enfant caché / trouvé', 'Jumeau / sosie', 'Personnage à secret',
+];
+
+// --- Thèmes abordés (suggestions) ---
+const THEMES = [
+  'deuil', 'résilience', 'famille', 'amour', 'trahison', 'rédemption',
+  'justice', 'vengeance', 'secret', 'identité', 'souvenir', 'pardon',
+  'solitude', 'amitié', 'maternité / paternité', 'vieillesse', 'jeunesse',
+  'guerre', 'paix', 'exil', 'immigration', 'racisme', 'féminisme',
+  'écologie', 'capitalisme', 'religion', 'foi / doute', 'mort', 'immortalité',
+  'folie', 'guérison', 'addiction', 'pauvreté', 'richesse', 'pouvoir',
+  'corruption', 'révolte', 'conformisme', 'liberté', 'destin', 'hasard',
+  'temps', 'mémoire', 'oubli', 'verité / mensonge', 'apparence', 'authenticité',
+  'art', 'création', 'musique', 'littérature', 'science', 'nature',
+  'animal', 'enfance', 'éducation', 'transmission', 'héritage', 'racines',
+];
+---
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Administration — Mon cahier lecture</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/caveat-latin.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body class="admin-body">
+    <div id="seasonTint" style="position:fixed; inset:0; pointer-events:none; z-index:0; opacity:0.5;"></div>
+
+    <!-- Bannière de connexion par mot de passe -->
+    <div id="auth-banner" style="display:flex; position:sticky; top:0; z-index:100; background:var(--forest-dark); color:var(--cream); padding:14px 24px; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap;">
+      <span>🔒 Page réservée à l'administratrice.</span>
+      <input type="password" id="admin-password" placeholder="Mot de passe" style="padding:8px 14px; border-radius:8px; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); color:var(--cream); font-size:0.9rem; min-width:200px;" />
+      <button class="btn btn-primary btn-sm" id="btn-login">Déverrouiller</button>
+      <span id="auth-error" style="color:#ff9b9b; font-size:0.85rem; display:none;"></span>
+    </div>
+
+    <!-- Barre utilisateur (visible si connecté) -->
+    <div id="user-bar" style="display:none; position:sticky; top:0; z-index:100; background:var(--forest); color:var(--cream); padding:10px 24px; align-items:center; justify-content:space-between; gap:12px; font-size:0.85rem;">
+      <span>🔓 Mode édition activé</span>
+      <button class="btn btn-ghost btn-sm" id="btn-logout" style="color:var(--cream); border-color:rgba(255,255,255,0.3);">Verrouiller</button>
+    </div>
+
+    <div class="admin-layout">
+      <!-- Sidebar admin -->
+      <aside id="sidebar" class="admin-sidebar">
+        <a class="brand" href="/" title="Retour au site">📚</a>
+        <nav class="admin-nav">
+          <button class="navbtn active" data-admin-tab="add-book"><span class="navicon">➕</span><span>Ajouter</span></button>
+          <button class="navbtn" data-admin-tab="tracking"><span class="navicon">📖</span><span>Suivi</span></button>
+          <button class="navbtn" data-admin-tab="review"><span class="navicon">✍️</span><span>Avis</span></button>
+          <button class="navbtn" data-admin-tab="books"><span class="navicon">📚</span><span>Livres</span></button>
+          <button class="navbtn" data-admin-tab="lists"><span class="navicon">📋</span><span>Listes</span></button>
+          <button class="navbtn" data-admin-tab="indie"><span class="navicon">🪶</span><span>Auto-édités</span></button>
+          <button class="navbtn" data-admin-tab="selections"><span class="navicon">📑</span><span>Sélections</span></button>
+          <button class="navbtn" data-admin-tab="authors"><span class="navicon">✍️</span><span>Auteurs</span></button>
+        </nav>
+        <div class="sidebar-spacer"></div>
+        <a class="navbtn" href="/" title="Voir le site public"><span class="navicon">🌿</span><span>Voir le site</span></a>
+      </aside>
+
+      <!-- Contenu principal -->
+      <main id="main" class="admin-main">
+
+        <!-- ===== ONGLET : AJOUTER UN LIVRE ===== -->
+        <section class="admin-view active" id="view-add-book">
+          <div class="pageheader">
+            <h1>Ajouter un livre</h1>
+            <p>Ce livre rejoindra ta bibliothèque avec toutes les informations de sa fiche.</p>
+          </div>
+
+          <div class="card admin-card">
+            <div class="fieldgrid">
+              <div class="field">
+                <label for="ab-title">Titre *</label>
+                <input id="ab-title" type="text" placeholder="ex. Les Poupées" maxlength="300" />
+              </div>
+              <div class="field">
+                <label for="ab-author">Auteur (nom affiché) *</label>
+                <input id="ab-author" type="text" list="authors-list" placeholder="ex. Alexis Laipsker" maxlength="300" />
+                <datalist id="authors-list">
+                  {sortedAuthors.map((a) => <option value={a.data.name} />)}
+                </datalist>
+              </div>
+            </div>
+
+            <div class="modal-actions" style="justify-content:flex-start; margin:-6px 0 16px;">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-autofill">🔍 Remplir automatiquement (résumé, genre, pages…)</button>
+            </div>
+            <div id="autofill-status" class="admin-status"></div>
+
+            <div class="fieldgrid">
+              <div class="field">
+                <label for="ab-genre">Genre</label>
+                <input id="ab-genre" type="text" placeholder="Thriller, Feel-good…" />
+              </div>
+              <div class="field">
+                <label for="ab-year">Année de parution</label>
+                <input id="ab-year" type="number" placeholder="2024" min="1000" max="2100" />
+              </div>
+              <div class="field">
+                <label for="ab-pages">Nombre de pages</label>
+                <input id="ab-pages" type="number" placeholder="320" min="1" />
+              </div>
+              <div class="field">
+                <label for="ab-publisher">Maison d'édition</label>
+                <input id="ab-publisher" type="text" placeholder="ex. Michel Lafon" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="ab-summary">Résumé</label>
+              <textarea id="ab-summary" rows="4" placeholder="Un corps. Six victimes…"></textarea>
+            </div>
+
+            <div class="field">
+              <label>Couverture</label>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input id="ab-cover-url" type="text" placeholder="https://… (lien d'image)" style="flex:1;" />
+                <label class="btn btn-ghost btn-sm" style="cursor:pointer; white-space:nowrap;">
+                  📤 Charger une image
+                  <input type="file" id="ab-cover-file" accept="image/*" style="display:none;" />
+                </label>
+              </div>
+              <div id="cover-preview" style="margin-top:8px;"></div>
+            </div>
+
+            <div class="field">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input type="checkbox" id="ab-has-saga" /> Ce livre fait partie d'une saga
+              </label>
+            </div>
+            <div id="saga-fields" class="fieldgrid" style="display:none;">
+              <div class="field"><label>Nom de la saga</label><input id="ab-saga-name" type="text" placeholder="ex. Saga Victor Venturi" /></div>
+              <div class="field"><label>Tome n°</label><input id="ab-saga-tome" type="text" placeholder="1" /></div>
+              <div class="field"><label>Total de tomes</label><input id="ab-saga-total" type="text" placeholder="3" /></div>
+            </div>
+
+            <div class="field">
+              <label>Statut de lecture</label>
+              <div class="chiprow" id="ab-status-chips">
+                {STATUTS.map((s) => (
+                  <button type="button" class="chip" data-status={s.value}>{s.label}</button>
+                ))}
+              </div>
+            </div>
+
+            <div class="modal-actions" style="justify-content:flex-start;">
+              <button class="btn btn-primary" id="btn-save-book">Ajouter à la base</button>
+            </div>
+            <div id="save-status" class="admin-status"></div>
+          </div>
+        </section>
+
+        <!-- ===== ONGLET : SUIVI DE LECTURE ===== -->
+        <section class="admin-view" id="view-tracking">
+          <div class="pageheader">
+            <h1>Mettre à jour ma lecture</h1>
+            <p>Progression, note, émotions, ambiance… tout ton suivi au même endroit.</p>
+          </div>
+
+          <div class="card admin-card">
+            <div class="field">
+              <label>Livre *</label>
+              <!-- Sélecteur de livre avec recherche -->
+              <div class="book-picker" data-picker="tracking">
+                <div class="book-picker-selected" style="display:none;">
+                  <img class="book-picker-cover" src="" alt="" />
+                  <div class="book-picker-info">
+                    <strong class="book-picker-title"></strong>
+                    <span class="book-picker-author"></span>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm book-picker-change">Changer</button>
+                </div>
+                <div class="book-picker-search-wrap">
+                  <input type="search" class="book-picker-search" placeholder="🔍 Chercher par titre ou auteur…" autocomplete="off" />
+                  <div class="book-picker-results" style="display:none;"></div>
+                </div>
+                <input type="hidden" class="book-picker-id" id="tr-book" />
+                <input type="hidden" class="book-picker-slug" id="tr-book-slug" />
+                <input type="hidden" class="book-picker-title-input" id="tr-book-title" />
+              </div>
+            </div>
+
+            <div id="tracking-form" style="display:none;">
+              <!-- Statut -->
+              <div class="field">
+                <label>Statut dans ma bibliothèque</label>
+                <div class="chiprow" id="tr-status-chips">
+                  {STATUTS.map((s) => (
+                    <button type="button" class="chip" data-status={s.value}>{s.label}</button>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Progression -->
+              <div class="fieldgrid">
+                <div class="field">
+                  <label for="tr-page">Page atteinte</label>
+                  <input id="tr-page" type="number" min="0" placeholder="64" />
+                </div>
+                <div class="field">
+                  <label for="tr-progress">Progression</label>
+                  <div style="display:flex; align-items:center; gap:12px;">
+                    <input id="tr-progress" type="range" min="0" max="100" step="1" value="0" style="flex:1;" />
+                    <span id="tr-progress-label" style="min-width:44px; font-weight:600;">0%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-read-today">📅 J'ai lu aujourd'hui</button>
+              </div>
+
+              <!-- Note personnelle -->
+              <div class="field">
+                <label>Note personnelle</label>
+                <div class="star-rating" id="tr-rating" data-value="0">
+                  {[1,2,3,4,5].map((n) => (
+                    <button type="button" class="star" data-value={n} aria-label={`${n} étoile${n > 1 ? 's' : ''}`}>☆</button>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Notation détaillée -->
+              <div class="field">
+                <label>Notation détaillée (optionnel)</label>
+                <div class="fieldgrid">
+                  {['Rythme', 'Écriture', 'Personnages', 'Fin', 'Intrigue', 'Originalité'].map((label) => (
+                    <div class="subrating-row">
+                      <span>{label}</span>
+                      <div class="star-rating star-rating-sm" data-subrating={label.toLowerCase()} data-value="0">
+                        {[1,2,3,4,5].map((n) => (
+                          <button type="button" class="star" data-value={n}>☆</button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Émotions -->
+              <div class="field">
+                <label>Vos émotions ressenties</label>
+                <div class="chiprow" id="tr-emotions">
+                  {EMOTIONS.map((e) => (
+                    <button type="button" class="chip chip-emotion" data-value={e.value}>{e.label}</button>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Rythme de lecture -->
+              <div class="field">
+                <label>Rythme de lecture</label>
+                <div class="chiprow" id="tr-rythme">
+                  {RYTHMES.map((r) => (
+                    <button type="button" class="chip" data-value={r.value}>{r.label}</button>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Ambiance de lecture -->
+              <div class="field">
+                <label>Ambiance de lecture</label>
+                <div class="chiprow" id="tr-ambiance">
+                  {AMBIANCES_LECTURE.map((a) => (
+                    <button type="button" class="chip" data-value={a.value}>{a.label}</button>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Boisson -->
+              <div class="field">
+                <label>Boisson associée</label>
+                <div class="chiprow" id="tr-boisson">
+                  {BOISSONS.map((b) => (
+                    <button type="button" class="chip" data-value={b.value}>{b.label}</button>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Trigger warnings -->
+              <div class="field">
+                <label>Trigger warnings à signaler (optionnel)</label>
+                <div class="chiprow" id="tr-triggers">
+                  {TRIGGERS.map((t) => (
+                    <button type="button" class="chip chip-trigger" data-value={t}>{t}</button>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Univers (décor de l'histoire) -->
+              <div class="field">
+                <label>Univers <span style="font-weight:normal; color:var(--ink-soft);">(pas les genres — l'ambiance de décor où l'histoire se déroule)</span></label>
+                <div class="chiprow" id="tr-univers">
+                  {UNIVERS.map((u) => (
+                    <button type="button" class="chip" data-value={u.value}>{u.label}</button>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Structure narrative -->
+              <div class="field">
+                <label>Structure narrative</label>
+                <div class="chiprow" id="tr-structure">
+                  {STRUCTURES.map((s) => (
+                    <button type="button" class="chip" data-value={s}>{s}</button>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Personnages / traits marquants -->
+              <div class="field">
+                <label>Personnages / traits marquants</label>
+                <div class="chiprow" id="tr-personnages">
+                  {PERSONNAGES.map((p) => (
+                    <button type="button" class="chip" data-value={p}>{p}</button>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Thèmes abordés -->
+              <div class="field">
+                <label for="tr-themes">Thèmes abordés <span style="font-weight:normal; color:var(--ink-soft);">(séparés par des virgules)</span></label>
+                <input id="tr-themes" type="text" list="themes-list" placeholder="deuil, résilience, famille…" />
+                <datalist id="themes-list">
+                  {THEMES.map((t) => <option value={t} />)}
+                </datalist>
+              </div>
+
+              <!-- Infos du livre (métadonnées) -->
+              <details class="admin-details">
+                <summary>📋 Plus d'informations sur le livre</summary>
+                <div class="fieldgrid" style="margin-top:12px;">
+                  <div class="field">
+                    <label for="tr-ambiance-roman">Ambiance du roman</label>
+                    <select id="tr-ambiance-roman">
+                      <option value="">—</option>
+                      <option value="sombre">Sombre</option>
+                      <option value="lumineuse">Lumineuse</option>
+                      <option value="melancolique">Mélancolique</option>
+                      <option value="mixte">Mixte</option>
+                      <option value="tendre">Tendre</option>
+                      <option value="poignante">Poignante</option>
+                      <option value="angoissante">Angoissante</option>
+                      <option value="oppressante">Oppressante</option>
+                      <option value="etouffante">Étourdi / étouffante</option>
+                      <option value="reconfortante">Réconfortante</option>
+                      <option value="feel-good">Feel-good</option>
+                      <option value="humoristique">Humoristique</option>
+                      <option value="satirique">Satirique</option>
+                      <option value="absurde">Absurde</option>
+                      <option value="onirique">Onirique</option>
+                      <option value="poetique">Poétique</option>
+                      <option value="lyrique">Lyrique</option>
+                      <option value="epique">Épique</option>
+                      <option value="dramatique">Dramatique</option>
+                      <option value="tragique">Tragique</option>
+                      <option value="melodramatique">Mélodramatique</option>
+                      <option value="suspense">Suspense / tendu</option>
+                      <option value="thriller">Thriller / haletant</option>
+                      <option value="horrifique">Horrifique</option>
+                      <option value="gore">Gore / violent</option>
+                      <option value="mysterieuse">Mystérieuse</option>
+                      <option value="enigmatique">Énigmatique</option>
+                      <option value="fantastique">Fantastique</option>
+                      <option value="merveilleux">Merveilleux</option>
+                      <option value="realiste">Réaliste</option>
+                      <option value="social">Social / engagé</option>
+                      <option value="politique">Politique</option>
+                      <option value="historique">Historique</option>
+                      <option value="nostalgique">Nostalgique</option>
+                      <option value="romantique">Romantique</option>
+                      <option value="passionnee">Passionnée</option>
+                      <option value="sensuelle">Sensuelle</option>
+                      <option value="familiale">Familiale / chaleureuse</option>
+                      <option value="solitude">Solitude / introspective</option>
+                      <option value="contemplative">Contemplative</option>
+                      <option value="philosophique">Philosophique</option>
+                      <option value="spirituelle">Spirituelle</option>
+                      <option value="dystopique">Dystopique</option>
+                      <option value="utopique">Utopique</option>
+                      <option value="apocalyptique">Apocalyptique</option>
+                      <option value="post-apocalyptique">Post-apocalyptique</option>
+                      <option value="cyberpunk">Cyberpunk</option>
+                      <option value="steampunk">Steampunk</option>
+                      <option value="western">Western</option>
+                      <option value="aventure">Aventure / épopée</option>
+                      <option value="quotidien">Quotidien / tranches de vie</option>
+                      <option value="rural">Rurale / terroir</option>
+                      <option value="urbain">Urbaine / métropolitaine</option>
+                      <option value="exotique">Exotique / dépaysante</option>
+                      <option value="hivernale">Hivernale / froide</option>
+                      <option value="estival">Estivale / chaude</option>
+                      <option value="automnale">Automnale</option>
+                      <option value="printaniere">Printanière</option>
+                      <option value="nocturne">Nocturne</option>
+                      <option value="crepusculaire">Crépusculaire</option>
+                      <option value="brumeuse">Brumeuse / floue</option>
+                      <option value="clair-obscur">Clair-obscur</option>
+                      <option value="baroque">Baroque / foisonnante</option>
+                      <option value="minimaliste">Minimaliste / épurée</option>
+                      <option value="dense">Dense / touffue</option>
+                      <option value="fluide">Fluide / légère</option>
+                      <option value="haletante">Haletante</option>
+                      <option value="captivante">Captivante / addictive</option>
+                      <option value="emouvante">Émouvante</option>
+                      <option value="derangeante">Dérangeante</option>
+                      <option value="provocante">Provocante</option>
+                      <option value="subversive">Subversive</option>
+                      <option value="feministe">Féministe</option>
+                      <option value="queer">Queer / LGBTQ+</option>
+                      <option value="intergenerationnelle">Intergénérationnelle</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="tr-pays">Pays où se déroule l'histoire</label>
+                    <input id="tr-pays" type="text" placeholder="ex. France, Japon…" />
+                  </div>
+                  <div class="field">
+                    <label for="tr-periode">Période / époque de l'histoire</label>
+                    <input id="tr-periode" type="text" placeholder="ex. Moyen Âge, XIXe siècle, Contemporain…" />
+                  </div>
+                  <div class="field">
+                    <label for="tr-lieux">Lieux où se déroule l'histoire</label>
+                    <input id="tr-lieux" type="text" placeholder="ex. Paris, un petit village breton…" />
+                  </div>
+                  <div class="field">
+                    <label for="tr-prix">Prix littéraire reçu (optionnel)</label>
+                    <input id="tr-prix" type="text" placeholder="ex. Prix Goncourt…" />
+                  </div>
+                  <div class="field">
+                    <label for="tr-nationalite">Nationalité de l'auteur·rice (optionnel)</label>
+                    <input id="tr-nationalite" type="text" placeholder="ex. Française, Japonaise…" />
+                  </div>
+                </div>
+                <div class="fieldgrid">
+                  <div class="field">
+                    <label for="tr-difficulte">Difficulté (1-5)</label>
+                    <input id="tr-difficulte" type="number" min="1" max="5" step="1" />
+                  </div>
+                  <div class="field">
+                    <label for="tr-violence">Violence (1-5)</label>
+                    <input id="tr-violence" type="number" min="1" max="5" step="1" />
+                  </div>
+                  <div class="field">
+                    <label for="tr-romance">Romance (1-5)</label>
+                    <input id="tr-romance" type="number" min="1" max="5" step="1" />
+                  </div>
+                  <div class="field">
+                    <label for="tr-rythme-roman">Rythme du roman</label>
+                    <select id="tr-rythme-roman">
+                      <option value="">—</option>
+                      <option value="lent">Lent / contemplatif</option>
+                      <option value="modé">Modéré / régulier</option>
+                      <option value="soutenu">Soutenu</option>
+                      <option value="effréné">Effréné / haletant</option>
+                      <option value="irregulier">Irrégulier / par à-coups</option>
+                      <option value="croissant">Croissant / monte en puissance</option>
+                      <option value="decroissant">Décroissant / s'apaise</option>
+                      <option value="circulaire">Circulaire / revient sur ses pas</option>
+                      <option value="saccadé">Saccadé / fragments</option>
+                      <option value="fluide">Fluide / coulant</option>
+                      <option value="dense">Dense / chargé</option>
+                      <option value="aéré">Aéré / espacé</option>
+                      <option value="nerveux">Nerveux / tendu</option>
+                      <option value="posé">Posé / tranquille</option>
+                      <option value="frénétique">Frénétique</option>
+                      <option value="lancine">Lancinant / obsessionnel</option>
+                    </select>
+                  </div>
+                </div>
+              </details>
+
+              <!-- Dates -->
+              <div class="fieldgrid">
+                <div class="field">
+                  <label for="tr-date-debut">Date de début de lecture</label>
+                  <input id="tr-date-debut" type="date" />
+                </div>
+                <div class="field">
+                  <label for="tr-date-fin">Date de fin de lecture</label>
+                  <input id="tr-date-fin" type="date" />
+                </div>
+              </div>
+
+              <!-- Lieu et musique -->
+              <div class="fieldgrid">
+                <div class="field">
+                  <label for="tr-lieu">Où étiez-vous ? (lieu de lecture)</label>
+                  <input id="tr-lieu" type="text" placeholder="ex. Brest, dans le train, sur ma terrasse…" />
+                </div>
+                <div class="field">
+                  <label for="tr-musique">Qu'écoutiez-vous ? (musique)</label>
+                  <input id="tr-musique" type="text" placeholder="ex. Ludovico Einaudi" />
+                </div>
+              </div>
+
+              <!-- Cases à cocher -->
+              <div class="field">
+                <div class="checkbox-grid">
+                  <label><input type="checkbox" id="tr-one-day" /> Je l'ai lu en une seule journée</label>
+                  <label><input type="checkbox" id="tr-nuit-blanche" /> J'y ai passé une nuit blanche</label>
+                  <label><input type="checkbox" id="tr-lc" /> 📖 Lu en LC (lecture commune)</label>
+                  <label><input type="checkbox" id="tr-presse" /> 📰 Reçu en service de presse</label>
+                  <label><input type="checkbox" id="tr-relecture" /> Il s'agit d'une relecture</label>
+                </div>
+              </div>
+
+              <!-- Citation -->
+              <div class="field">
+                <label for="tr-citation">Partager une pensée / citation (optionnel)</label>
+                <textarea id="tr-citation" rows="3" placeholder="Ce que ce livre vous a fait ressentir…"></textarea>
+              </div>
+
+              <!-- Petite anecdote -->
+              <div class="field">
+                <label for="tr-anecdote">💭 Petite anecdote (optionnel)</label>
+                <p style="font-size:12px; color:var(--ink-soft); margin:4px 0 8px;">
+                  Raconte comment tu as découvert ce livre, pourquoi tu l'as choisi, les circonstances de lecture…
+                  <em>Ex. :Service presse reçu par La Poste, coup de tête en librairie, lecture commune avec…</em>
+                </p>
+                <textarea id="tr-anecdote" rows="4" placeholder="Comment as-tu découvert ce livre ? Pourquoi l'as-tu choisi ? Une rencontre, un hasard, un cadeau…"></textarea>
+              </div>
+
+              <div class="modal-actions">
+                <button class="btn btn-ghost" id="btn-save-draft">Enregistrer</button>
+                <button class="btn btn-primary" id="btn-save-publish">Enregistrer + publier</button>
+              </div>
+              <div id="tracking-status" class="admin-status"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== ONGLET : AVIS ===== -->
+        <section class="admin-view" id="view-review">
+          <div class="pageheader">
+            <h1>Rédiger un avis</h1>
+            <p>Ta chronique, ta note, tes émotions — publiées sur la fiche du livre.</p>
+          </div>
+
+          <div class="card admin-card">
+            <div class="field">
+              <label>Livre *</label>
+              <!-- Sélecteur de livre avec recherche -->
+              <div class="book-picker" data-picker="review">
+                <div class="book-picker-selected" style="display:none;">
+                  <img class="book-picker-cover" src="" alt="" />
+                  <div class="book-picker-info">
+                    <strong class="book-picker-title"></strong>
+                    <span class="book-picker-author"></span>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm book-picker-change">Changer</button>
+                </div>
+                <div class="book-picker-search-wrap">
+                  <input type="search" class="book-picker-search" placeholder="🔍 Chercher par titre ou auteur…" autocomplete="off" />
+                  <div class="book-picker-results" style="display:none;"></div>
+                </div>
+                <input type="hidden" class="book-picker-id" id="rv-book" />
+                <input type="hidden" class="book-picker-slug" id="rv-book-slug" />
+                <input type="hidden" class="book-picker-title-input" id="rv-book-title" />
+              </div>
+            </div>
+
+            <div id="review-form" style="display:none;">
+              <div class="field">
+                <label>Votre note</label>
+                <div class="star-rating" id="rv-rating" data-value="0">
+                  {[1,2,3,4,5].map((n) => (
+                    <button type="button" class="star" data-value={n}>☆</button>
+                  ))}
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="rv-body">Votre avis sur ce livre…</label>
+                <textarea id="rv-body" rows="8" placeholder="Rédige ta chronique ici…"></textarea>
+              </div>
+
+              <div class="field">
+                <label>Vos émotions ressenties</label>
+                <div class="chiprow" id="rv-emotions">
+                  {EMOTIONS.map((e) => (
+                    <button type="button" class="chip chip-emotion" data-value={e.value}>{e.label}</button>
+                  ))}
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-save-emotions" style="margin-top:8px;">Enregistrer mes émotions</button>
+              </div>
+
+              <div class="modal-actions">
+                <button class="btn btn-primary" id="btn-publish-review">Publier mon avis</button>
+              </div>
+              <div id="review-status" class="admin-status"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== ONGLET : LIVRES ===== -->
+        <section class="admin-view" id="view-books">
+          <div class="pageheader">
+            <h1>Tes livres</h1>
+            <p>{books.length} livres dans ta bibliothèque. Clique pour modifier.</p>
+          </div>
+          <div class="card admin-card">
+            <input type="search" id="books-search" placeholder="🔍 Chercher par titre ou auteur…" style="margin-bottom:16px; width:100%; max-width:400px;" />
+            <div class="admin-book-list" id="admin-book-list">
+              {sortedBooks.map((b) => (
+                <div class="admin-book-row" data-book-id={b.data.id} data-title={b.data.title.toLowerCase()} data-author={(authorsById.get(b.data.authorId)?.data.name ?? '').toLowerCase()}>
+                  {b.data.cover ? (
+                    <img class="admin-book-cover" src={b.data.cover} alt="" loading="lazy" />
+                  ) : (
+                    <div class="admin-book-cover admin-book-cover-placeholder">📖</div>
+                  )}
+                  <div class="admin-book-meta">
+                    <span class="admin-book-title">{b.data.title}</span>
+                    <span class="admin-book-author">{authorsById.get(b.data.authorId)?.data.name ?? '?'}</span>
+                  </div>
+                  <span class="admin-book-status">{b.data.status}</span>
+                  <button class="btn btn-ghost btn-sm" data-edit-book={b.data.id}>✏️ Modifier</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== ONGLET : LISTES ===== -->
+        <section class="admin-view" id="view-lists">
+          <div class="pageheader">
+            <h1>Mes listes</h1>
+            <p>Organise ton travail : chroniques à rédiger, fiches à mettre à jour, idées…</p>
+          </div>
+
+          <!-- Créer une nouvelle liste -->
+          <div class="card admin-card">
+            <div class="field" style="display:flex; gap:10px; align-items:flex-end;">
+              <div style="flex:1;">
+                <label for="list-name">Nouvelle liste</label>
+                <input id="list-name" type="text" placeholder="ex. Chroniques à rédiger, Fiches à jour…" maxlength="80" />
+              </div>
+              <button class="btn btn-primary" id="btn-create-list">Créer la liste</button>
+            </div>
+            <div id="list-create-status" class="admin-status"></div>
+          </div>
+
+          <!-- Les listes existantes -->
+          <div id="lists-container">
+            <!-- Rempli dynamiquement par JavaScript -->
+          </div>
+        </section>
+
+        <!-- ===== ONGLET : AUTO-ÉDITÉS ===== -->
+        <section class="admin-view" id="view-indie">
+          <div class="pageheader">
+            <h1>Livres auto-édités</h1>
+            <p>Gère la vitrine des talents indépendants : ajoute des livres, marque-les comme auto-édités.</p>
+          </div>
+
+          <!-- Ajouter un livre auto-édité -->
+          <div class="card admin-card">
+            <h2 style="font-size:18px; color:var(--forest-dark); margin:0 0 14px;">➕ Ajouter un livre auto-édité</h2>
+            <p style="font-size:13px; color:var(--ink-soft); margin:0 0 14px;">
+              Le livre sera créé avec le statut « auto-édité » et apparaîtra sur la page
+              <a href="/auto-editions" target="_blank">Auto-édition</a> du site.
+            </p>
+            <div class="fieldgrid">
+              <div class="field">
+                <label for="indie-title">Titre *</label>
+                <input id="indie-title" type="text" placeholder="ex. Les Poupées" maxlength="300" />
+              </div>
+              <div class="field">
+                <label for="indie-author">Auteur *</label>
+                <input id="indie-author" type="text" list="authors-list" placeholder="ex. Alexis Laipsker" maxlength="300" />
+              </div>
+            </div>
+            <div class="fieldgrid">
+              <div class="field">
+                <label for="indie-genre">Genre</label>
+                <input id="indie-genre" type="text" placeholder="Thriller, Feel-good…" />
+              </div>
+              <div class="field">
+                <label for="indie-year">Année</label>
+                <input id="indie-year" type="number" placeholder="2024" min="1000" max="2100" />
+              </div>
+              <div class="field">
+                <label for="indie-cover">URL de la couverture</label>
+                <input id="indie-cover" type="text" placeholder="https://…" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="indie-summary">Résumé</label>
+              <textarea id="indie-summary" rows="3" placeholder="Un corps. Six victimes…"></textarea>
+            </div>
+            <div class="modal-actions" style="justify-content:flex-start;">
+              <button class="btn btn-primary" id="btn-save-indie">Ajouter à la vitrine auto-éditée</button>
+            </div>
+            <div id="indie-save-status" class="admin-status"></div>
+          </div>
+
+          <!-- Livres auto-édités existants -->
+          <div class="card admin-card">
+            <h2 style="font-size:18px; color:var(--forest-dark); margin:0 0 14px;">
+              📚 Dans la vitrine ({autoEditedBooks.length})
+            </h2>
+            {autoEditedBooks.length === 0 ? (
+              <p style="color:var(--ink-soft); text-align:center; padding:20px;">Aucun livre auto-édité pour le moment.</p>
+            ) : (
+              <div class="admin-book-list" style="max-height:400px;">
+                {autoEditedBooks.map((b) => (
+                  <div class="admin-book-row" data-book-id={b.data.id}>
+                    {b.data.cover ? (
+                      <img class="admin-book-cover" src={b.data.cover} alt="" loading="lazy" />
+                    ) : (
+                      <div class="admin-book-cover admin-book-cover-placeholder">📖</div>
+                    )}
+                    <div class="admin-book-meta">
+                      <span class="admin-book-title">{b.data.title}</span>
+                      <span class="admin-book-author">{authorsById.get(b.data.authorId)?.data.name ?? '?'}</span>
+                    </div>
+                    <a class="btn btn-ghost btn-sm" href={`/livres/${b.data.slug}`} target="_blank">Voir la fiche</a>
+                    <button class="btn btn-ghost btn-sm indie-remove" data-book-id={b.data.id} data-book-slug={b.data.slug} title="Retirer de la vitrine auto-éditée">Retirer</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <!-- Marquer un livre existant comme auto-édité -->
+          <div class="card admin-card">
+            <h2 style="font-size:18px; color:var(--forest-dark); margin:0 0 14px;">🪶 Marquer un livre existant</h2>
+            <p style="font-size:13px; color:var(--ink-soft); margin:0 0 14px;">
+              Un livre déjà dans ta bibliothèque peut rejoindre la vitrine auto-éditée.
+            </p>
+            <div class="field">
+              <label>Choisir un livre</label>
+              <div class="book-picker" data-picker="indie-existing">
+                <div class="book-picker-search-wrap">
+                  <input type="search" class="book-picker-search" placeholder="🔍 Chercher un livre à marquer auto-édité…" autocomplete="off" />
+                  <div class="book-picker-results" style="display:none;"></div>
+                </div>
+                <input type="hidden" class="book-picker-id" id="indie-existing-id" />
+                <input type="hidden" class="book-picker-slug" id="indie-existing-slug" />
+              </div>
+            </div>
+            <div class="modal-actions" style="justify-content:flex-start; margin-top:12px;">
+              <button class="btn btn-primary" id="btn-mark-indie">Marquer comme auto-édité</button>
+            </div>
+            <div id="indie-mark-status" class="admin-status"></div>
+          </div>
+        </section>
+
+        <!-- ===== ONGLET : SÉLECTIONS ===== -->
+        <section class="admin-view" id="view-selections">
+          <div class="pageheader">
+            <h1>Sélections thématiques</h1>
+            <p>Crée des pages éditorialisées : introduction personnelle, critères, et ton avis sur chaque livre.</p>
+          </div>
+
+          <!-- Liste des sélections existantes -->
+          <div class="card admin-card">
+            <h2 style="font-size:18px; color:var(--forest-dark); margin:0 0 14px;">📑 Tes sélections</h2>
+            <div id="selections-list">
+              <p style="color:var(--ink-soft); text-align:center; padding:20px;">Chargement…</p>
+            </div>
+          </div>
+
+          <!-- Créer / modifier une sélection -->
+          <div class="card admin-card">
+            <h2 style="font-size:18px; color:var(--forest-dark); margin:0 0 14px;" id="selection-form-title">➕ Nouvelle sélection</h2>
+
+            <input type="hidden" id="sel-edit-slug" />
+
+            <div class="fieldgrid">
+              <div class="field">
+                <label for="sel-title">Titre de la sélection *</label>
+                <input id="sel-title" type="text" placeholder="ex. Mes meilleurs thrillers" maxlength="200" />
+              </div>
+              <div class="field">
+                <label for="sel-order">Ordre d'affichage</label>
+                <input id="sel-order" type="number" min="0" value="0" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="sel-description">Description courte *</label>
+              <input id="sel-description" type="text" placeholder="Une phrase qui donne envie de cliquer…" maxlength="500" />
+            </div>
+
+            <div class="field">
+              <label for="sel-intro">💭 Introduction personnelle</label>
+              <p style="font-size:12px; color:var(--ink-soft); margin:4px 0 8px;">Pourquoi cette sélection ? Qu'est-ce qui te tient à cœur dans ces livres ?</p>
+              <textarea id="sel-intro" rows="5" placeholder="Cette sélection rassemble les thrillers qui m'ont…"></textarea>
+            </div>
+
+            <div class="field">
+              <label for="sel-criteria">🎯 Tes critères de sélection</label>
+              <textarea id="sel-criteria" rows="3" placeholder="Mes critères : rythme haletant, chute inattendue, pas de violence gratuite…"></textarea>
+            </div>
+
+            <div class="field">
+              <label>📚 Livres de la sélection</label>
+              <div id="sel-books-list" style="margin-bottom:12px;">
+                <p style="color:var(--ink-soft); font-size:13px;">Aucun livre pour le moment.</p>
+              </div>
+              <div class="book-picker" data-picker="selection-add">
+                <div class="book-picker-search-wrap">
+                  <input type="search" class="book-picker-search" placeholder="➕ Ajouter un livre à la sélection…" autocomplete="off" />
+                  <div class="book-picker-results" style="display:none;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="field" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="checkbox" id="sel-featured" /> <span>Mettre en avant</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="checkbox" id="sel-draft" /> <span>Brouillon (non publié)</span>
+              </label>
+            </div>
+
+            <div class="modal-actions" style="justify-content:flex-start;">
+              <button class="btn btn-primary" id="btn-save-selection">Enregistrer la sélection</button>
+              <button class="btn btn-ghost" id="btn-cancel-selection" style="display:none;">Annuler</button>
+            </div>
+            <div id="selection-status" class="admin-status"></div>
+          </div>
+        </section>
+
+        <!-- ===== ONGLET : AUTEURS ===== -->
+        <section class="admin-view" id="view-authors">
+          <div class="pageheader">
+            <h1>Fiches auteurs</h1>
+            <p>Enrichis les pages auteurs : biographie, nationalité, univers littéraire, livre préféré…</p>
+          </div>
+
+          <div class="card admin-card">
+            <div class="field">
+              <label>Choisir un auteur</label>
+              <div class="book-picker" data-picker="author-edit">
+                <div class="book-picker-search-wrap">
+                  <input type="search" class="book-picker-search" id="author-search" placeholder="🔍 Chercher un auteur…" autocomplete="off" />
+                  <div class="book-picker-results" id="author-results" style="display:none;"></div>
+                </div>
+                <input type="hidden" id="author-edit-slug" />
+              </div>
+            </div>
+          </div>
+
+          <div id="author-form" style="display:none;">
+            <div class="card admin-card">
+              <h2 style="font-size:18px; color:var(--forest-dark); margin:0 0 14px;" id="author-form-name">✍️ Modifier la fiche</h2>
+
+              <div class="fieldgrid">
+                <div class="field">
+                  <label for="author-bio">Biographie</label>
+                  <textarea id="author-bio" rows="5" placeholder="Biographie de l'auteur…"></textarea>
+                </div>
+                <div class="field">
+                  <label for="author-nationality">🌍 Nationalité</label>
+                  <input id="author-nationality" type="text" placeholder="ex. Française, Américaine…" maxlength="120" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="author-universe">🌌 Univers littéraire</label>
+                <textarea id="author-universe" rows="4" placeholder="Décris l'univers de cet auteur : ses themes récurrents, son style, ce qui le caractérise…"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="author-favorite">❤️ Livre préféré (parmi ceux du cahier)</label>
+                <select id="author-favorite">
+                  <option value="">— Automatique (meilleure note) —</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="author-wishlist">🔖 Livres à découvrir encore</label>
+                <p style="font-size:12px; color:var(--ink-soft); margin:4px 0 8px;">Un titre par ligne.</p>
+                <textarea id="author-wishlist" rows="4" placeholder="ex.&#10;Le Silence des agneaux&#10;Shutter Island"></textarea>
+              </div>
+
+              <div class="fieldgrid">
+                <div class="field">
+                  <label for="author-website">Site web</label>
+                  <input id="author-website" type="url" placeholder="https://…" />
+                </div>
+                <div class="field">
+                  <label for="author-babelio">Babelio</label>
+                  <input id="author-babelio" type="url" placeholder="https://www.babelio.com/…" />
+                </div>
+                <div class="field">
+                  <label for="author-instagram">Instagram</label>
+                  <input id="author-instagram" type="url" placeholder="https://instagram.com/…" />
+                </div>
+              </div>
+
+              <div class="modal-actions" style="justify-content:flex-start;">
+                <button class="btn btn-primary" id="btn-save-author">Enregistrer la fiche auteur</button>
+                <a class="btn btn-ghost" id="author-view-link" href="#" target="_blank">Voir la page →</a>
+              </div>
+              <div id="author-status" class="admin-status"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- Données des livres pour le sélecteur avec recherche -->
+    <script type="application/json" id="books-data" set:html={JSON.stringify(booksWithReading.map(({ book: b, reading }) => ({
+      id: b.data.id,
+      slug: b.data.slug,
+      title: b.data.title,
+      author: authorsById.get(b.data.authorId)?.data.name ?? '?',
+      cover: b.data.cover || '',
+      status: b.data.status || 'to-discover',
+      reading,
+    })))} />
+
+    <!-- Données des listes personnelles -->
+    <script type="application/json" id="lists-data" set:html={JSON.stringify(listsData)} />
+
+    <!-- Données des sélections -->
+    <script type="application/json" id="selections-data" set:html={JSON.stringify(sortedSelections.map((s) => ({
+      slug: s.data.slug,
+      title: s.data.title,
+      description: s.data.description,
+      intro: s.data.intro,
+      criteria: s.data.criteria,
+      books: s.data.books,
+      order: s.data.order,
+      featured: s.data.featured,
+      draft: s.data.draft,
+    })))} />
+
+    <!-- Données des auteurs -->
+    <script type="application/json" id="authors-data" set:html={JSON.stringify(sortedAuthors.map((a) => ({
+      id: a.data.id,
+      slug: a.data.slug,
+      name: a.data.name,
+      bio: a.data.bio,
+      nationality: a.data.nationality || '',
+      literaryUniverse: a.data.literaryUniverse || '',
+      favoriteBookId: a.data.favoriteBookId || '',
+      wantToDiscover: a.data.wantToDiscover || [],
+      links: a.data.links || {},
+      books: books.filter((b) => b.data.authorId === a.data.id).map((b) => ({ id: b.data.id, title: b.data.title })),
+    })))} />
+
+    <script is:inline>
+      // ===== Données livres =====
+      const BOOKS_DATA = JSON.parse(document.getElementById('books-data').textContent);
+
+      // ===== Gestion des listes personnelles =====
+      let LISTS_DATA = JSON.parse(document.getElementById('lists-data').textContent);
+      if (!LISTS_DATA.lists) LISTS_DATA = { lists: [] };
+
+      function getBookById(id) {
+        return BOOKS_DATA.find((b) => b.id === id);
+      }
+
+      function renderLists() {
+        const container = document.getElementById('lists-container');
+        if (!container) return;
+
+        if (!LISTS_DATA.lists.length) {
+          container.innerHTML = '<div class="card admin-card"><p style="color:var(--ink-soft); text-align:center; padding:20px;">Aucune liste pour le moment. Crée ta première liste ci-dessus ! 📋</p></div>';
+          return;
+        }
+
+        container.innerHTML = LISTS_DATA.lists.map((list) => {
+          const items = list.items || [];
+          const doneCount = items.filter((i) => i.done).length;
+          return `
+            <div class="card admin-card list-card" data-list-id="${list.id}">
+              <div class="list-header">
+                <h2 class="list-title">${escapeHtml(list.name)}</h2>
+                <span class="list-count">${doneCount}/${items.length} fait${doneCount > 1 ? 's' : ''}</span>
+                <button class="btn btn-ghost btn-sm list-delete" data-list-id="${list.id}" title="Supprimer la liste">🗑️</button>
+              </div>
+              <div class="list-items">
+                ${items.length === 0 ? '<p class="list-empty">Aucun livre dans cette liste.</p>' : ''}
+                ${items.map((item) => {
+                  const book = getBookById(item.bookId);
+                  if (!book) return '';
+                  return `
+                    <div class="list-item ${item.done ? 'done' : ''}" data-list-id="${list.id}" data-book-id="${item.bookId}">
+                      <button class="list-check" data-action="toggle-done" title="${item.done ? 'Marquer comme à faire' : 'Marquer comme fait'}">${item.done ? '✅' : '⬜'}</button>
+                      ${book.cover ? `<img class="list-item-cover" src="${book.cover}" alt="" loading="lazy" />` : '<div class="list-item-cover list-item-cover-placeholder">📖</div>'}
+                      <div class="list-item-info">
+                        <strong>${escapeHtml(book.title)}</strong>
+                        <span>${escapeHtml(book.author)}</span>
+                      </div>
+                      <button class="btn btn-ghost btn-sm list-item-remove" data-action="remove-item" title="Retirer de la liste">✕</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <div class="list-add-book">
+                <div class="book-picker" data-picker="list-${list.id}">
+                  <div class="book-picker-search-wrap">
+                    <input type="search" class="book-picker-search" placeholder="➕ Ajouter un livre à cette liste…" autocomplete="off" />
+                    <div class="book-picker-results" style="display:none;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Réattacher les gestionnaires d'événements
+        attachListEvents();
+        // Initialiser les sélecteurs de livre pour chaque liste
+        container.querySelectorAll('.book-picker').forEach(initBookPicker);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+      }
+
+      function attachListEvents() {
+        // Supprimer une liste
+        document.querySelectorAll('.list-delete').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const listId = btn.dataset.listId;
+            const list = LISTS_DATA.lists.find((l) => l.id === listId);
+            if (!list) return;
+            if (!confirm(`Supprimer la liste "${list.name}" ?`)) return;
+            LISTS_DATA.lists = LISTS_DATA.lists.filter((l) => l.id !== listId);
+            await saveLists();
+            renderLists();
+          });
+        });
+
+        // Cocher/décocher un item
+        document.querySelectorAll('[data-action="toggle-done"]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const itemEl = btn.closest('.list-item');
+            const listId = itemEl.dataset.listId;
+            const bookId = itemEl.dataset.bookId;
+            const list = LISTS_DATA.lists.find((l) => l.id === listId);
+            const item = list?.items?.find((i) => i.bookId === bookId);
+            if (!item) return;
+            item.done = !item.done;
+            await saveLists();
+            renderLists();
+          });
+        });
+
+        // Retirer un item
+        document.querySelectorAll('[data-action="remove-item"]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const itemEl = btn.closest('.list-item');
+            const listId = itemEl.dataset.listId;
+            const bookId = itemEl.dataset.bookId;
+            const list = LISTS_DATA.lists.find((l) => l.id === listId);
+            if (!list) return;
+            list.items = list.items.filter((i) => i.bookId !== bookId);
+            await saveLists();
+            renderLists();
+          });
+        });
+      }
+
+      async function saveLists() {
+        try {
+          await saveToSite({ type: 'lists', lists: LISTS_DATA.lists });
+          showToast('Listes sauvegardées ✓');
+        } catch (err) {
+          showToast('Erreur : ' + err.message, true);
+          throw err;
+        }
+      }
+
+      // Créer une liste
+      document.getElementById('btn-create-list')?.addEventListener('click', async () => {
+        const input = document.getElementById('list-name');
+        const statusEl = document.getElementById('list-create-status');
+        const name = input?.value.trim();
+        if (!name) {
+          if (statusEl) { statusEl.textContent = 'Donne un nom à ta liste.'; statusEl.className = 'admin-status err'; }
+          return;
+        }
+        const newList = {
+          id: 'list-' + Date.now().toString(36),
+          name,
+          createdAt: new Date().toISOString().slice(0, 10),
+          items: [],
+        };
+        LISTS_DATA.lists.push(newList);
+        try {
+          await saveLists();
+          if (input) input.value = '';
+          if (statusEl) { statusEl.textContent = ''; statusEl.className = 'admin-status'; }
+          renderLists();
+        } catch {
+          LISTS_DATA.lists.pop();
+          if (statusEl) { statusEl.textContent = 'Erreur lors de la création.'; statusEl.className = 'admin-status err'; }
+        }
+      });
+
+      // Initialiser l'affichage des listes
+      renderLists();
+
+      // ===== Gestion des sélections thématiques =====
+      let SELECTIONS_DATA = JSON.parse(document.getElementById('selections-data').textContent);
+      let currentSelectionBooks = []; // Livres de la sélection en cours d'édition
+
+      function renderSelectionsList() {
+        const container = document.getElementById('selections-list');
+        if (!container) return;
+        if (!SELECTIONS_DATA.length) {
+          container.innerHTML = '<p style="color:var(--ink-soft); text-align:center; padding:20px;">Aucune sélection pour le moment. Crée ta première ci-dessous ! 📑</p>';
+          return;
+        }
+        container.innerHTML = SELECTIONS_DATA.map((s) => `
+          <div class="admin-book-row" style="padding:12px;">
+            <div class="admin-book-meta">
+              <span class="admin-book-title">${s.title}${s.draft ? ' <em style="color:var(--red); font-size:11px;">(brouillon)</em>' : ''}</span>
+              <span class="admin-book-author">${s.books.length} livre${s.books.length > 1 ? 's' : ''} · ${s.description}</span>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="/selections/${s.slug}" target="_blank">Voir</a>
+            <button class="btn btn-ghost btn-sm" data-edit-selection="${s.slug}">✏️ Modifier</button>
+            <button class="btn btn-ghost btn-sm" data-delete-selection="${s.slug}" style="color:var(--red);">🗑️</button>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('[data-edit-selection]').forEach((btn) => {
+          btn.addEventListener('click', () => editSelection(btn.dataset.editSelection));
+        });
+        container.querySelectorAll('[data-delete-selection]').forEach((btn) => {
+          btn.addEventListener('click', () => deleteSelection(btn.dataset.deleteSelection));
+        });
+      }
+
+      function renderSelectionBooks() {
+        const container = document.getElementById('sel-books-list');
+        if (!container) return;
+        if (!currentSelectionBooks.length) {
+          container.innerHTML = '<p style="color:var(--ink-soft); font-size:13px;">Aucun livre pour le moment.</p>';
+          return;
+        }
+        container.innerHTML = currentSelectionBooks.map((item, idx) => {
+          const book = BOOKS_DATA.find((b) => b.id === item.bookId);
+          if (!book) return '';
+          return `
+            <div class="list-item" style="margin-bottom:8px; flex-wrap:wrap;" data-idx="${idx}">
+              ${book.cover ? `<img class="list-item-cover" src="${book.cover}" alt="" />` : '<div class="list-item-cover list-item-cover-placeholder">📖</div>'}
+              <div class="list-item-info">
+                <strong>${book.title}</strong>
+                <span>${book.author}</span>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" data-remove-sel-book="${idx}">✕</button>
+              <textarea class="sel-book-note" data-idx="${idx}" rows="2" placeholder="Ton avis sur ce livre dans cette sélection…" style="width:100%; margin-top:8px; padding:8px; border-radius:8px; border:1px solid var(--line); font-family:inherit; font-size:13px;">${item.note || ''}</textarea>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('[data-remove-sel-book]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentSelectionBooks.splice(Number(btn.dataset.removeSelBook), 1);
+            renderSelectionBooks();
+          });
+        });
+        container.querySelectorAll('.sel-book-note').forEach((ta) => {
+          ta.addEventListener('input', () => {
+            currentSelectionBooks[Number(ta.dataset.idx)].note = ta.value;
+          });
+        });
+      }
+
+      function editSelection(slug) {
+        const s = SELECTIONS_DATA.find((x) => x.slug === slug);
+        if (!s) return;
+        document.getElementById('sel-edit-slug').value = s.slug;
+        document.getElementById('sel-title').value = s.title;
+        document.getElementById('sel-description').value = s.description;
+        document.getElementById('sel-intro').value = s.intro || '';
+        document.getElementById('sel-criteria').value = s.criteria || '';
+        document.getElementById('sel-order').value = String(s.order || 0);
+        document.getElementById('sel-featured').checked = Boolean(s.featured);
+        document.getElementById('sel-draft').checked = Boolean(s.draft);
+        currentSelectionBooks = JSON.parse(JSON.stringify(s.books || []));
+        document.getElementById('selection-form-title').textContent = '✏️ Modifier la sélection';
+        document.getElementById('btn-cancel-selection').style.display = 'inline-flex';
+        renderSelectionBooks();
+        document.getElementById('view-selections').scrollIntoView({ behavior: 'smooth' });
+      }
+
+      function resetSelectionForm() {
+        document.getElementById('sel-edit-slug').value = '';
+        document.getElementById('sel-title').value = '';
+        document.getElementById('sel-description').value = '';
+        document.getElementById('sel-intro').value = '';
+        document.getElementById('sel-criteria').value = '';
+        document.getElementById('sel-order').value = '0';
+        document.getElementById('sel-featured').checked = false;
+        document.getElementById('sel-draft').checked = false;
+        currentSelectionBooks = [];
+        document.getElementById('selection-form-title').textContent = '➕ Nouvelle sélection';
+        document.getElementById('btn-cancel-selection').style.display = 'none';
+        renderSelectionBooks();
+      }
+
+      async function deleteSelection(slug) {
+        const s = SELECTIONS_DATA.find((x) => x.slug === slug);
+        if (!s || !confirm(`Supprimer la sélection "${s.title}" ?`)) return;
+        try {
+          await saveToSite({ type: 'selection', action: 'delete', slug });
+          SELECTIONS_DATA = SELECTIONS_DATA.filter((x) => x.slug !== slug);
+          renderSelectionsList();
+          showToast('Sélection supprimée ✓');
+        } catch (err) {
+          showToast('Erreur : ' + err.message, true);
+        }
+      }
+
+      document.getElementById('btn-save-selection')?.addEventListener('click', async () => {
+        const statusEl = document.getElementById('selection-status');
+        const title = document.getElementById('sel-title').value.trim();
+        const description = document.getElementById('sel-description').value.trim();
+        if (!title || !description) {
+          setStatus(statusEl, 'Titre et description sont requis.', true);
+          return;
+        }
+        const editSlug = document.getElementById('sel-edit-slug').value;
+        const slug = editSlug || title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+
+        const btn = document.getElementById('btn-save-selection');
+        btn.disabled = true;
+        setStatus(statusEl, '⏳ Enregistrement…', false);
+
+        try {
+          await saveToSite({
+            type: 'selection',
+            action: editSlug ? 'update' : 'create',
+            slug,
+            title,
+            description,
+            intro: document.getElementById('sel-intro').value,
+            criteria: document.getElementById('sel-criteria').value,
+            books: currentSelectionBooks,
+            order: Number(document.getElementById('sel-order').value) || 0,
+            featured: document.getElementById('sel-featured').checked,
+            draft: document.getElementById('sel-draft').checked,
+          });
+          setStatus(statusEl, '✓ Sélection enregistrée ! Le site se reconstruit…', false);
+          showToast('Sélection sauvegardée ✓');
+          resetSelectionForm();
+          // Recharger les données après reconstruction (approximatif)
+          setTimeout(() => window.location.reload(), 3000);
+        } catch (err) {
+          setStatus(statusEl, '✗ ' + err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('btn-cancel-selection')?.addEventListener('click', resetSelectionForm);
+
+      renderSelectionsList();
+      renderSelectionBooks();
+
+      // ===== Gestion des fiches auteurs =====
+      const AUTHORS_DATA = JSON.parse(document.getElementById('authors-data').textContent);
+
+      function normalizeStr(str) {
+        return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      }
+
+      // Recherche d'auteur
+      const authorSearch = document.getElementById('author-search');
+      const authorResults = document.getElementById('author-results');
+
+      function renderAuthorResults(query) {
+        if (!authorResults) return;
+        const q = normalizeStr(query.trim());
+        if (!q) { authorResults.style.display = 'none'; return; }
+        const matches = AUTHORS_DATA.filter((a) => normalizeStr(a.name).includes(q)).slice(0, 10);
+        if (!matches.length) {
+          authorResults.innerHTML = '<div class="book-picker-empty">Aucun auteur trouvé.</div>';
+          authorResults.style.display = 'block';
+          return;
+        }
+        authorResults.innerHTML = matches.map((a) => `
+          <div class="book-picker-result" data-author-slug="${a.slug}" style="display:flex; align-items:center; gap:12px; padding:10px 14px; cursor:pointer; border-bottom:1px solid var(--line);">
+            <div class="book-picker-result-info">
+              <strong>${a.name}</strong>
+              <span>${a.books.length} livre${a.books.length > 1 ? 's' : ''} dans le cahier</span>
+            </div>
+          </div>
+        `).join('');
+        authorResults.style.display = 'block';
+        authorResults.querySelectorAll('[data-author-slug]').forEach((row) => {
+          row.addEventListener('click', () => loadAuthor(row.dataset.authorSlug));
+        });
+      }
+
+      function loadAuthor(slug) {
+        const author = AUTHORS_DATA.find((a) => a.slug === slug);
+        if (!author) return;
+
+        document.getElementById('author-edit-slug').value = author.slug;
+        document.getElementById('author-form-name').textContent = `✍️ ${author.name}`;
+        document.getElementById('author-bio').value = author.bio || '';
+        document.getElementById('author-nationality').value = author.nationality || '';
+        document.getElementById('author-universe').value = author.literaryUniverse || '';
+        document.getElementById('author-wishlist').value = (author.wantToDiscover || []).join('\n');
+        document.getElementById('author-website').value = author.links?.website || '';
+        document.getElementById('author-babelio').value = author.links?.babelio || '';
+        document.getElementById('author-instagram').value = author.links?.instagram || '';
+
+        // Remplir le select des livres pour le favori
+        const favSelect = document.getElementById('author-favorite');
+        favSelect.innerHTML = '<option value="">— Automatique (meilleure note) —</option>' +
+          author.books.map((b) => `<option value="${b.id}" ${b.id === author.favoriteBookId ? 'selected' : ''}>${b.title}</option>`).join('');
+
+        document.getElementById('author-view-link').href = `/auteurs/${author.slug}`;
+        document.getElementById('author-form').style.display = 'block';
+        if (authorSearch) authorSearch.value = author.name;
+        if (authorResults) authorResults.style.display = 'none';
+        document.getElementById('author-form').scrollIntoView({ behavior: 'smooth' });
+      }
+
+      if (authorSearch) {
+        authorSearch.addEventListener('input', () => renderAuthorResults(authorSearch.value));
+        authorSearch.addEventListener('focus', () => {
+          if (authorSearch.value.trim()) renderAuthorResults(authorSearch.value);
+        });
+      }
+
+      // Sauvegarder la fiche auteur
+      document.getElementById('btn-save-author')?.addEventListener('click', async () => {
+        const statusEl = document.getElementById('author-status');
+        const slug = document.getElementById('author-edit-slug').value;
+        if (!slug) {
+          setStatus(statusEl, 'Choisis d\'abord un auteur.', true);
+          return;
+        }
+        const author = AUTHORS_DATA.find((a) => a.slug === slug);
+        if (!author) return;
+
+        const btn = document.getElementById('btn-save-author');
+        btn.disabled = true;
+        setStatus(statusEl, '⏳ Enregistrement…', false);
+
+        try {
+          const wishlistText = document.getElementById('author-wishlist').value.trim();
+          await saveToSite({
+            type: 'author',
+            slug,
+            name: author.name,
+            bio: document.getElementById('author-bio').value,
+            nationality: document.getElementById('author-nationality').value,
+            literaryUniverse: document.getElementById('author-universe').value,
+            favoriteBookId: document.getElementById('author-favorite').value || undefined,
+            wantToDiscover: wishlistText ? wishlistText.split('\n').map((s) => s.trim()).filter(Boolean) : [],
+            links: {
+              website: document.getElementById('author-website').value || undefined,
+              babelio: document.getElementById('author-babelio').value || undefined,
+              instagram: document.getElementById('author-instagram').value || undefined,
+            },
+          });
+          setStatus(statusEl, '✓ Fiche auteur enregistrée ! Le site se reconstruit…', false);
+          showToast('Fiche auteur sauvegardée ✓');
+          setTimeout(() => window.location.reload(), 3000);
+        } catch (err) {
+          setStatus(statusEl, '✗ ' + err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // ===== Pré-remplissage du formulaire de suivi =====
+      function populateTrackingForm(book) {
+        const r = book.reading || {};
+
+        // --- Statut (chips avec data-status) ---
+        const statusRow = document.getElementById('tr-status-chips');
+        if (statusRow) {
+          statusRow.querySelectorAll('.chip').forEach((c) => c.classList.remove('on'));
+          const statusChip = statusRow.querySelector(`[data-status="${book.status}"]`);
+          if (statusChip) statusChip.classList.add('on');
+        }
+
+        // --- Progression ---
+        const progress = document.getElementById('tr-progress');
+        const progressLabel = document.getElementById('tr-progress-label');
+        if (progress) progress.value = String(r.progress ?? 0);
+        if (progressLabel) progressLabel.textContent = (r.progress ?? 0) + '%';
+
+        // --- Page ---
+        const page = document.getElementById('tr-page');
+        if (page) page.value = r.currentPage ?? '';
+
+        // --- Note personnelle (étoiles) ---
+        const rating = document.getElementById('tr-rating');
+        if (rating) {
+          const val = r.myRating ?? 0;
+          rating.dataset.value = String(val);
+          rating.querySelectorAll('.star').forEach((s) => {
+            const v = Number(s.dataset.value);
+            s.textContent = v <= val ? '★' : '☆';
+            s.classList.toggle('filled', v <= val);
+          });
+        }
+
+        // --- Notes détaillées (sub-ratings) ---
+        const subRatings = r.subRatings || {};
+        document.querySelectorAll('[data-subrating]').forEach((el) => {
+          const key = el.dataset.subrating;
+          const val = subRatings[key] ?? r[key] ?? 0;
+          el.dataset.value = String(val);
+          el.querySelectorAll('.star').forEach((s) => {
+            const v = Number(s.dataset.value);
+            s.textContent = v <= val ? '★' : '☆';
+            s.classList.toggle('filled', v <= val);
+          });
+        });
+
+        // --- Chips multi-sélection (émotions, triggers, univers, structure, personnages) ---
+        function setChips(rowId, values) {
+          const row = document.getElementById(rowId);
+          if (!row) return;
+          const vals = Array.isArray(values) ? values : (values ? [values] : []);
+          row.querySelectorAll('.chip').forEach((c) => {
+            const cv = c.dataset.value || c.textContent.trim();
+            c.classList.toggle('on', vals.includes(cv));
+          });
+        }
+        setChips('tr-emotions', r.emotions);
+        setChips('tr-triggers', r.triggers);
+        setChips('tr-univers', r.univers);
+        setChips('tr-structure', r.structure);
+        setChips('tr-personnages', r.personnages);
+        // Chips single-sélection
+        setChips('tr-rythme', r.rythme ? [r.rythme] : []);
+        setChips('tr-ambiance', r.ambianceLecture ? [r.ambianceLecture] : []);
+        setChips('tr-boisson', r.boisson ? [r.boisson] : []);
+
+        // --- Champs texte ---
+        const textFields = {
+          'tr-themes': r.themes,
+          'tr-lieu': r.lieuLecture,
+          'tr-musique': r.musiqueLecture,
+          'tr-citation': r.citation,
+          'tr-anecdote': r.anecdote,
+          'tr-pays': r.pays,
+          'tr-periode': r.periode,
+          'tr-lieux': r.lieux,
+          'tr-prix': r.prix,
+          'tr-nationalite': r.nationalite,
+        };
+        for (const [id, val] of Object.entries(textFields)) {
+          const el = document.getElementById(id);
+          if (el) el.value = val ?? '';
+        }
+
+        // --- Selects ---
+        const ambianceRoman = document.getElementById('tr-ambiance-roman');
+        if (ambianceRoman) ambianceRoman.value = r.ambianceRoman ?? '';
+        const rythmeRoman = document.getElementById('tr-rythme-roman');
+        if (rythmeRoman) rythmeRoman.value = r.rythmeRoman ?? '';
+
+        // --- Notes 1-5 (difficulté, violence, romance) ---
+        const difficulte = document.getElementById('tr-difficulte');
+        if (difficulte) difficulte.value = r.difficulte ?? '';
+        const violence = document.getElementById('tr-violence');
+        if (violence) violence.value = r.violence ?? '';
+        const romance = document.getElementById('tr-romance');
+        if (romance) romance.value = r.romance ?? '';
+
+        // --- Dates ---
+        const dateDebut = document.getElementById('tr-date-debut');
+        if (dateDebut) dateDebut.value = r.dateDebut ?? '';
+        const dateFin = document.getElementById('tr-date-fin');
+        if (dateFin) dateFin.value = r.dateLecture ?? '';
+
+        // --- Cases à cocher ---
+        const checkboxes = {
+          'tr-one-day': r.luEnUnJour,
+          'tr-nuit-blanche': r.nuitBlanche,
+          'tr-lc': r.enLC,
+          'tr-presse': r.servicePresse,
+          'tr-relecture': r.relecture,
+        };
+        for (const [id, val] of Object.entries(checkboxes)) {
+          const el = document.getElementById(id);
+          if (el) el.checked = Boolean(val);
+        }
+      }
+
+      // ===== Réinitialisation du formulaire de suivi =====
+      function resetTrackingForm() {
+        populateTrackingForm({ status: 'to-discover', reading: null });
+      }
+
+      // ===== Sélecteur de livre avec recherche =====
+      function initBookPicker(picker) {
+        const searchInput = picker.querySelector('.book-picker-search');
+        const resultsEl = picker.querySelector('.book-picker-results');
+        const selectedEl = picker.querySelector('.book-picker-selected');
+        const searchWrap = picker.querySelector('.book-picker-search-wrap');
+        const idInput = picker.querySelector('.book-picker-id');
+        const slugInput = picker.querySelector('.book-picker-slug');
+        const titleInput = picker.querySelector('.book-picker-title-input');
+        const changeBtn = picker.querySelector('.book-picker-change');
+        const pickerType = picker.dataset.picker || '';
+        const isListPicker = pickerType.startsWith('list-');
+        const formToShow = pickerType === 'tracking'
+          ? document.getElementById('tracking-form')
+          : pickerType === 'review'
+            ? document.getElementById('review-form')
+            : null;
+
+        function normalize(str) {
+          return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function selectBook(book) {
+          // Cas spécial : sélecteur dans une liste → ajouter le livre à la liste
+          if (isListPicker) {
+            const listId = pickerType.replace('list-', '');
+            const list = LISTS_DATA.lists.find((l) => l.id === listId);
+            if (list) {
+              if (!list.items) list.items = [];
+              if (!list.items.some((i) => i.bookId === book.id)) {
+                list.items.push({ bookId: book.id, addedAt: new Date().toISOString().slice(0, 10), done: false });
+                saveLists().then(() => renderLists()).catch(() => {
+                  list.items = list.items.filter((i) => i.bookId !== book.id);
+                });
+              }
+            }
+            if (searchInput) searchInput.value = '';
+            if (resultsEl) resultsEl.style.display = 'none';
+            return;
+          }
+
+          // Cas spécial : sélecteur « ajouter à une sélection » → ajouter à la liste en cours
+          if (pickerType === 'selection-add') {
+            if (!currentSelectionBooks.some((item) => item.bookId === book.id)) {
+              currentSelectionBooks.push({ bookId: book.id, note: '' });
+              renderSelectionBooks();
+            }
+            if (searchInput) searchInput.value = '';
+            if (resultsEl) resultsEl.style.display = 'none';
+            return;
+          }
+
+          // Cas spécial : sélecteur « marquer auto-édité » → juste stocker l'id
+          if (pickerType === 'indie-existing') {
+            if (idInput) idInput.value = book.id;
+            if (slugInput) slugInput.value = book.slug;
+            if (resultsEl) resultsEl.style.display = 'none';
+            if (searchInput) {
+              searchInput.value = book.title + ' — ' + book.author;
+              searchInput.style.borderColor = 'var(--forest)';
+            }
+            return;
+          }
+
+          if (idInput) idInput.value = book.id;
+          if (slugInput) slugInput.value = book.slug;
+          if (titleInput) titleInput.value = book.title;
+          // Afficher la carte du livre sélectionné
+          if (selectedEl) {
+            selectedEl.querySelector('.book-picker-cover').src = book.cover || '';
+            selectedEl.querySelector('.book-picker-cover').style.display = book.cover ? '' : 'none';
+            selectedEl.querySelector('.book-picker-title').textContent = book.title;
+            selectedEl.querySelector('.book-picker-author').textContent = book.author;
+            selectedEl.style.display = 'flex';
+          }
+          if (searchWrap) searchWrap.style.display = 'none';
+          if (resultsEl) resultsEl.style.display = 'none';
+          if (formToShow) formToShow.style.display = 'block';
+          // Pré-remplir le formulaire avec les données existantes du livre
+          if (pickerType === 'tracking') {
+            populateTrackingForm(book);
+          }
+        }
+
+        function clearSelection() {
+          if (idInput) idInput.value = '';
+          if (slugInput) slugInput.value = '';
+          if (titleInput) titleInput.value = '';
+          if (selectedEl) selectedEl.style.display = 'none';
+          if (searchWrap) searchWrap.style.display = '';
+          if (searchInput) { searchInput.value = ''; searchInput.focus(); }
+          if (formToShow) formToShow.style.display = 'none';
+          if (pickerType === 'tracking') resetTrackingForm();
+        }
+
+        function renderResults(query) {
+          const q = normalize(query.trim());
+          let matches;
+          if (!q) {
+            // Mode navigation : afficher les livres avec couverture en premier
+            matches = [...BOOKS_DATA]
+              .sort((a, b) => (b.cover ? 1 : 0) - (a.cover ? 1 : 0))
+              .slice(0, 30);
+          } else {
+            matches = BOOKS_DATA.filter((b) =>
+              normalize(b.title).includes(q) || normalize(b.author).includes(q)
+            ).slice(0, 30);
+          }
+          if (!matches.length) {
+            resultsEl.innerHTML = '<div class="book-picker-empty">Aucun livre trouvé.</div>';
+            resultsEl.style.display = 'block';
+            return;
+          }
+          // Rendu en grille de couvertures
+          resultsEl.innerHTML = '<div class="book-picker-grid">' + matches.map((b) => `
+            <button type="button" class="book-picker-card" data-id="${b.id}" title="${b.title} — ${b.author}">
+              ${b.cover
+                ? `<img src="${b.cover}" alt="${b.title}" loading="lazy" />`
+                : '<div class="book-picker-card-placeholder">📖</div>'}
+              <span class="book-picker-card-title">${b.title}</span>
+            </button>
+          `).join('') + '</div>';
+          resultsEl.style.display = 'block';
+          resultsEl.querySelectorAll('.book-picker-card').forEach((card) => {
+            card.addEventListener('click', () => {
+              const book = BOOKS_DATA.find((b) => b.id === card.dataset.id);
+              if (book) selectBook(book);
+            });
+          });
+        }
+
+        searchInput.addEventListener('input', () => renderResults(searchInput.value));
+        searchInput.addEventListener('focus', () => {
+          // Afficher la grille de couvertures dès le focus, même sans texte
+          renderResults(searchInput.value);
+        });
+        if (changeBtn) changeBtn.addEventListener('click', clearSelection);
+        // Fermer les résultats si on clique ailleurs
+        document.addEventListener('click', (e) => {
+          if (!picker.contains(e.target)) resultsEl.style.display = 'none';
+        });
+      }
+
+      document.querySelectorAll('.book-picker').forEach(initBookPicker);
+
+      // ===== Navigation par onglets =====
+      document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.adminTab;
+          document.querySelectorAll('.admin-view').forEach((v) => v.classList.remove('active'));
+          document.getElementById('view-' + tab)?.classList.add('active');
+          document.querySelectorAll('[data-admin-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      // ===== Toast =====
+      function showToast(msg, isError) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.style.background = isError ? 'var(--red)' : 'var(--forest-dark)';
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 3000);
+      }
+
+      // ===== Gestion des pastilles (chips) =====
+      document.querySelectorAll('.chiprow').forEach((row) => {
+        const singleSelect = row.id === 'ab-status-chips' || row.id === 'tr-status-chips'
+          || row.id === 'tr-rythme' || row.id === 'tr-ambiance' || row.id === 'tr-boisson';
+        row.querySelectorAll('.chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            if (singleSelect) {
+              const wasOn = chip.classList.contains('on');
+              row.querySelectorAll('.chip').forEach((c) => c.classList.remove('on'));
+              if (!wasOn) chip.classList.add('on');
+            } else {
+              chip.classList.toggle('on');
+            }
+          });
+        });
+      });
+
+      // ===== Étoiles =====
+      document.querySelectorAll('.star-rating').forEach((rating) => {
+        const stars = rating.querySelectorAll('.star');
+        function paint(value) {
+          stars.forEach((s) => {
+            const v = Number(s.dataset.value);
+            s.textContent = v <= value ? '★' : '☆';
+            s.classList.toggle('filled', v <= value);
+          });
+          rating.dataset.value = String(value);
+        }
+        stars.forEach((star) => {
+          star.addEventListener('click', () => paint(Number(star.dataset.value)));
+          star.addEventListener('mouseenter', () => {
+            stars.forEach((s) => { s.textContent = Number(s.dataset.value) <= Number(star.dataset.value) ? '★' : '☆'; });
+          });
+        });
+        rating.addEventListener('mouseleave', () => paint(Number(rating.dataset.value)));
+      });
+
+      // ===== Curseur de progression =====
+      const progressSlider = document.getElementById('tr-progress');
+      const progressLabel = document.getElementById('tr-progress-label');
+      if (progressSlider && progressLabel) {
+        progressSlider.addEventListener('input', () => {
+          progressLabel.textContent = progressSlider.value + '%';
+        });
+      }
+
+      // ===== Saga fields toggle =====
+      const sagaCheck = document.getElementById('ab-has-saga');
+      const sagaFields = document.getElementById('saga-fields');
+      if (sagaCheck && sagaFields) {
+        sagaCheck.addEventListener('change', () => {
+          sagaFields.style.display = sagaCheck.checked ? 'grid' : 'none';
+        });
+      }
+
+      // ===== Aperçu couverture =====
+      const coverUrl = document.getElementById('ab-cover-url');
+      const coverPreview = document.getElementById('cover-preview');
+      if (coverUrl && coverPreview) {
+        coverUrl.addEventListener('input', () => {
+          const url = coverUrl.value.trim();
+          coverPreview.innerHTML = url
+            ? '<img src="' + url + '" style="width:70px;height:100px;object-fit:cover;border-radius:6px;" onerror="this.style.display=\'none\'" />'
+            : '';
+        });
+      }
+
+      // ===== Recherche dans la liste des livres =====
+      const booksSearch = document.getElementById('books-search');
+      if (booksSearch) {
+        booksSearch.addEventListener('input', () => {
+          const q = booksSearch.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+          document.querySelectorAll('.admin-book-row').forEach((row) => {
+            const title = (row.dataset.title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const author = (row.dataset.author || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            row.style.display = !q || title.includes(q) || author.includes(q) ? '' : 'none';
+          });
+        });
+      }
+
+      // ===== Bouton "✏️ Modifier" dans l'onglet Livres → ouvre le suivi =====
+      document.querySelectorAll('[data-edit-book]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const bookId = btn.dataset.editBook;
+          const book = BOOKS_DATA.find((b) => b.id === bookId);
+          if (!book) return;
+          // Basculer sur l'onglet Suivi
+          document.querySelectorAll('.admin-view').forEach((v) => v.classList.remove('active'));
+          document.getElementById('view-tracking')?.classList.add('active');
+          document.querySelectorAll('[data-admin-tab]').forEach((b) => {
+            b.classList.toggle('active', b.dataset.adminTab === 'tracking');
+          });
+          // Pré-sélectionner le livre dans le sélecteur de suivi
+          const picker = document.querySelector('.book-picker[data-picker="tracking"]');
+          if (picker) {
+            const idInput = picker.querySelector('.book-picker-id');
+            const slugInput = picker.querySelector('.book-picker-slug');
+            const titleInput = picker.querySelector('.book-picker-title-input');
+            const selectedEl = picker.querySelector('.book-picker-selected');
+            const searchWrap = picker.querySelector('.book-picker-search-wrap');
+            const resultsEl = picker.querySelector('.book-picker-results');
+            if (idInput) idInput.value = book.id;
+            if (slugInput) slugInput.value = book.slug;
+            if (titleInput) titleInput.value = book.title;
+            if (selectedEl) {
+              selectedEl.querySelector('.book-picker-cover').src = book.cover || '';
+              selectedEl.querySelector('.book-picker-cover').style.display = book.cover ? '' : 'none';
+              selectedEl.querySelector('.book-picker-title').textContent = book.title;
+              selectedEl.querySelector('.book-picker-author').textContent = book.author;
+              selectedEl.style.display = 'flex';
+            }
+            if (searchWrap) searchWrap.style.display = 'none';
+            if (resultsEl) resultsEl.style.display = 'none';
+            const form = document.getElementById('tracking-form');
+            if (form) form.style.display = 'block';
+            populateTrackingForm(book);
+            // Scroller vers le formulaire
+            form?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
+
+      // ===== Bouton "J'ai lu aujourd'hui" =====
+      const readToday = document.getElementById('btn-read-today');
+      if (readToday) {
+        readToday.addEventListener('click', () => {
+          const today = new Date().toISOString().slice(0, 10);
+          const dateFin = document.getElementById('tr-date-fin');
+          if (dateFin) dateFin.value = today;
+          const statusChips = document.getElementById('tr-status-chips');
+          if (statusChips) {
+            statusChips.querySelectorAll('.chip').forEach((c) => c.classList.remove('on'));
+            statusChips.querySelector('[data-status="read"]')?.classList.add('on');
+          }
+          const slider = document.getElementById('tr-progress');
+          const label = document.getElementById('tr-progress-label');
+          if (slider) slider.value = '100';
+          if (label) label.textContent = '100%';
+          showToast('Marqué comme lu aujourd\'hui ✓');
+        });
+      }
+
+      // ===== Authentification par mot de passe =====
+      // Le mot de passe est stocké dans sessionStorage (effacé à la fermeture de l'onglet)
+      let adminPassword = sessionStorage.getItem('admin_password') || '';
+
+      function updateAuthUI() {
+        const banner = document.getElementById('auth-banner');
+        const userBar = document.getElementById('user-bar');
+        const errorEl = document.getElementById('auth-error');
+        if (adminPassword) {
+          if (banner) banner.style.display = 'none';
+          if (userBar) userBar.style.display = 'flex';
+          if (errorEl) errorEl.style.display = 'none';
+        } else {
+          if (banner) banner.style.display = 'flex';
+          if (userBar) userBar.style.display = 'none';
+        }
+      }
+
+      // Bouton "Déverrouiller"
+      document.getElementById('btn-login')?.addEventListener('click', () => {
+        const input = document.getElementById('admin-password');
+        const errorEl = document.getElementById('auth-error');
+        const pwd = input?.value || '';
+        if (!pwd) {
+          if (errorEl) { errorEl.textContent = 'Entre ton mot de passe.'; errorEl.style.display = 'inline'; }
+          return;
+        }
+        adminPassword = pwd;
+        sessionStorage.setItem('admin_password', pwd);
+        if (input) input.value = '';
+        updateAuthUI();
+        showToast('Mode édition activé ✓');
+      });
+
+      // Entrée dans le champ mot de passe = valider
+      document.getElementById('admin-password')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('btn-login')?.click();
+      });
+
+      // Bouton "Verrouiller"
+      document.getElementById('btn-logout')?.addEventListener('click', () => {
+        adminPassword = '';
+        sessionStorage.removeItem('admin_password');
+        updateAuthUI();
+        showToast('Page verrouillée');
+      });
+
+      // Afficher l'état au chargement
+      updateAuthUI();
+
+      // ===== Envoi vers la fonction de sauvegarde =====
+      async function saveToSite(payload) {
+        if (!adminPassword) {
+          throw new Error('Entre ton mot de passe en haut de la page.');
+        }
+        let res;
+        try {
+          res = await fetch('/.netlify/functions/save-content', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Admin-Password': adminPassword,
+            },
+            body: JSON.stringify(payload),
+          });
+        } catch (networkErr) {
+          throw new Error('Impossible de contacter le serveur. Vérifie ta connexion internet.');
+        }
+        let result;
+        try {
+          result = await res.json();
+        } catch {
+          throw new Error('Réponse invalide du serveur (' + res.status + ').');
+        }
+        if (!res.ok) {
+          // Si le mot de passe est refusé, on déverrouille l'interface
+          if (res.status === 401) {
+            adminPassword = '';
+            sessionStorage.removeItem('admin_password');
+            updateAuthUI();
+            const errorEl = document.getElementById('auth-error');
+            if (errorEl) { errorEl.textContent = 'Mot de passe incorrect.'; errorEl.style.display = 'inline'; }
+          }
+          throw new Error(result.error || 'Erreur de sauvegarde (' + res.status + ')');
+        }
+        return result;
+      }
+
+      // ===== Sauvegarde (production : envoi réel au site) =====
+      function getSelectedChips(rowId) {
+        const row = document.getElementById(rowId);
+        if (!row) return [];
+        return [...row.querySelectorAll('.chip.on')].map((c) => c.dataset.value || c.dataset.status || c.textContent.trim());
+      }
+
+      function getStarValue(id) {
+        const el = document.getElementById(id);
+        return el ? Number(el.dataset.value) : 0;
+      }
+
+      function setStatus(el, msg, isError) {
+        if (!el) return;
+        el.textContent = msg;
+        el.className = 'admin-status ' + (isError ? 'err' : 'ok');
+      }
+
+      // --- Sauvegarde ajout livre ---
+      document.getElementById('btn-save-book')?.addEventListener('click', async () => {
+        const title = document.getElementById('ab-title').value.trim();
+        const author = document.getElementById('ab-author').value.trim();
+        const status = getSelectedChips('ab-status-chips')[0] || 'to-discover';
+        const statusEl = document.getElementById('save-status');
+
+        if (!title || !author) {
+          setStatus(statusEl, 'Titre et auteur sont requis.', true);
+          return;
+        }
+
+        const btn = document.getElementById('btn-save-book');
+        btn.disabled = true;
+        setStatus(statusEl, '⏳ Enregistrement en cours…', false);
+
+        try {
+          const result = await saveToSite({
+            type: 'book',
+            title,
+            author,
+            authorId: document.getElementById('ab-author').dataset.authorId || 'a-transformer',
+            year: document.getElementById('ab-year').value || undefined,
+            genres: [document.getElementById('ab-genre').value || 'Roman'],
+            cover: document.getElementById('ab-cover-url').value || undefined,
+            summary: document.getElementById('ab-summary').value || undefined,
+            publisher: document.getElementById('ab-publisher').value || undefined,
+            status,
+            saga: document.getElementById('ab-has-saga')?.checked ? {
+              name: document.getElementById('ab-saga-name')?.value,
+              tome: document.getElementById('ab-saga-tome')?.value,
+              total: document.getElementById('ab-saga-total')?.value,
+            } : undefined,
+          });
+          setStatus(statusEl, '✓ ' + result.message, false);
+          showToast('Livre enregistré ✓ Le site se met à jour.');
+          // Réinitialiser le formulaire
+          ['ab-title','ab-author','ab-year','ab-genre','ab-cover-url','ab-summary','ab-publisher'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+          });
+        } catch (err) {
+          setStatus(statusEl, '✗ ' + err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- Sauvegarde suivi de lecture ---
+      document.getElementById('btn-save-publish')?.addEventListener('click', async () => {
+        const bookId = document.getElementById('tr-book').value;
+        const statusEl = document.getElementById('tracking-status');
+        if (!bookId) { setStatus(statusEl, 'Choisis d\'abord un livre.', true); return; }
+
+        const btn = document.getElementById('btn-save-publish');
+        btn.disabled = true;
+        setStatus(statusEl, '⏳ Enregistrement en cours…', false);
+
+        try {
+          // Le suivi met à jour la fiche du livre existant
+          const bookSlug = document.getElementById('tr-book-slug').value || bookId;
+          const bookTitle = document.getElementById('tr-book-title').value || bookId;
+          const newStatus = getSelectedChips('tr-status-chips')[0] || undefined;
+
+          // Collecter les notes détaillées
+          const subRatings = {};
+          document.querySelectorAll('#tracking-form [data-subrating]').forEach((el) => {
+            const val = Number(el.dataset.value);
+            if (val > 0) subRatings[el.dataset.subrating] = val;
+          });
+
+          const result = await saveToSite({
+            type: 'book',
+            slug: bookSlug,
+            title: bookTitle,
+            status: newStatus,
+            reading: {
+              inOwnerLibrary: true,
+              progress: Number(document.getElementById('tr-progress').value) || undefined,
+              currentPage: Number(document.getElementById('tr-page').value) || undefined,
+              myRating: getStarValue('tr-rating') || undefined,
+              dateDebut: document.getElementById('tr-date-debut').value || undefined,
+              dateLecture: document.getElementById('tr-date-fin').value || undefined,
+              emotions: getSelectedChips('tr-emotions'),
+              rythme: getSelectedChips('tr-rythme')[0],
+              ambianceLecture: getSelectedChips('tr-ambiance')[0],
+              boisson: getSelectedChips('tr-boisson')[0],
+              triggers: getSelectedChips('tr-triggers'),
+              univers: getSelectedChips('tr-univers'),
+              structure: getSelectedChips('tr-structure'),
+              personnages: getSelectedChips('tr-personnages'),
+              themes: document.getElementById('tr-themes').value || undefined,
+              lieuLecture: document.getElementById('tr-lieu').value || undefined,
+              musiqueLecture: document.getElementById('tr-musique').value || undefined,
+              citation: document.getElementById('tr-citation').value || undefined,
+              anecdote: document.getElementById('tr-anecdote').value || undefined,
+              luEnUnJour: document.getElementById('tr-one-day').checked || undefined,
+              nuitBlanche: document.getElementById('tr-nuit-blanche').checked || undefined,
+              enLC: document.getElementById('tr-lc').checked || undefined,
+              servicePresse: document.getElementById('tr-presse').checked || undefined,
+              relecture: document.getElementById('tr-relecture').checked || undefined,
+              ambianceRoman: document.getElementById('tr-ambiance-roman').value || undefined,
+              pays: document.getElementById('tr-pays').value || undefined,
+              periode: document.getElementById('tr-periode').value || undefined,
+              lieux: document.getElementById('tr-lieux').value || undefined,
+              prix: document.getElementById('tr-prix').value || undefined,
+              nationalite: document.getElementById('tr-nationalite').value || undefined,
+              difficulte: Number(document.getElementById('tr-difficulte').value) || undefined,
+              violence: Number(document.getElementById('tr-violence').value) || undefined,
+              romance: Number(document.getElementById('tr-romance').value) || undefined,
+              rythmeRoman: document.getElementById('tr-rythme-roman').value || undefined,
+              subRatings: Object.keys(subRatings).length > 0 ? subRatings : undefined,
+            },
+          });
+          setStatus(statusEl, '✓ ' + result.message, false);
+          showToast('Suivi enregistré ✓ Le site se met à jour.');
+        } catch (err) {
+          setStatus(statusEl, '✗ ' + err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- Publication avis ---
+      document.getElementById('btn-publish-review')?.addEventListener('click', async () => {
+        const bookId = document.getElementById('rv-book').value;
+        const body = document.getElementById('rv-body').value.trim();
+        const statusEl = document.getElementById('review-status');
+        if (!bookId) { setStatus(statusEl, 'Choisis d\'abord un livre.', true); return; }
+        if (!body) { setStatus(statusEl, 'Rédige ton avis avant de publier.', true); return; }
+
+        const btn = document.getElementById('btn-publish-review');
+        btn.disabled = true;
+        setStatus(statusEl, '⏳ Publication en cours…', false);
+
+        try {
+          const today = new Date().toISOString().slice(0, 10);
+          const result = await saveToSite({
+            type: 'review',
+            bookId,
+            title: document.getElementById('rv-book-title').value || bookId,
+            rating: getStarValue('rv-rating') || undefined,
+            readAt: document.getElementById('rv-date')?.value || today,
+            publishedAt: today,
+            body,
+          });
+          setStatus(statusEl, '✓ ' + result.message, false);
+          showToast('Avis publié ✓ Le site se met à jour.');
+          document.getElementById('rv-body').value = '';
+        } catch (err) {
+          setStatus(statusEl, '✗ ' + err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- Ajouter un livre auto-édité ---
+      document.getElementById('btn-save-indie')?.addEventListener('click', async () => {
+        const title = document.getElementById('indie-title').value.trim();
+        const author = document.getElementById('indie-author').value.trim();
+        const statusEl = document.getElementById('indie-save-status');
+
+        if (!title || !author) {
+          setStatus(statusEl, 'Titre et auteur sont requis.', true);
+          return;
+        }
+
+        const btn = document.getElementById('btn-save-indie');
+        btn.disabled = true;
+        setStatus(statusEl, '⏳ Enregistrement en cours…', false);
+
+        try {
+          const result = await saveToSite({
+            type: 'book',
+            title,
+            author,
+            authorId: 'a-transformer',
+            year: document.getElementById('indie-year').value || undefined,
+            genres: [document.getElementById('indie-genre').value || 'Roman'],
+            cover: document.getElementById('indie-cover').value || undefined,
+            summary: document.getElementById('indie-summary').value || undefined,
+            status: 'to-discover',
+            autoEdited: true,
+          });
+          setStatus(statusEl, '✓ ' + result.message, false);
+          showToast('Livre auto-édité ajouté ✓');
+          ['indie-title','indie-author','indie-genre','indie-year','indie-cover','indie-summary'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+          });
+        } catch (err) {
+          setStatus(statusEl, '✗ ' + err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- Marquer un livre existant comme auto-édité ---
+      document.getElementById('btn-mark-indie')?.addEventListener('click', async () => {
+        const bookId = document.getElementById('indie-existing-id').value;
+        const bookSlug = document.getElementById('indie-existing-slug').value;
+        const statusEl = document.getElementById('indie-mark-status');
+
+        if (!bookId || !bookSlug) {
+          setStatus(statusEl, 'Choisis d\'abord un livre dans la liste.', true);
+          return;
+        }
+
+        const btn = document.getElementById('btn-mark-indie');
+        btn.disabled = true;
+        setStatus(statusEl, '⏳ Mise à jour en cours…', false);
+
+        try {
+          const book = BOOKS_DATA.find((b) => b.id === bookId);
+          const result = await saveToSite({
+            type: 'book',
+            slug: bookSlug,
+            title: book?.title || bookId,
+            autoEdited: true,
+            // On envoie un reading vide pour déclencher le mode "mise à jour partielle"
+            reading: { inOwnerLibrary: book?.reading?.inOwnerLibrary ?? true },
+          });
+          setStatus(statusEl, '✓ Livre marqué comme auto-édité ! Recharge la page pour voir la liste à jour.', false);
+          showToast('Ajouté à la vitrine auto-éditée ✓');
+          document.getElementById('indie-existing-id').value = '';
+          document.getElementById('indie-existing-slug').value = '';
+          const searchInput = document.querySelector('.book-picker[data-picker="indie-existing"] .book-picker-search');
+          if (searchInput) { searchInput.value = ''; searchInput.style.borderColor = ''; }
+        } catch (err) {
+          setStatus(statusEl, '✗ ' + err.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // --- Retirer un livre de la vitrine auto-éditée ---
+      document.querySelectorAll('.indie-remove').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const bookId = btn.dataset.bookId;
+          const bookSlug = btn.dataset.bookSlug;
+          const book = BOOKS_DATA.find((b) => b.id === bookId);
+          if (!confirm(`Retirer "${book?.title || bookId}" de la vitrine auto-éditée ?`)) return;
+
+          btn.disabled = true;
+          try {
+            await saveToSite({
+              type: 'book',
+              slug: bookSlug,
+              title: book?.title || bookId,
+              autoEdited: false,
+              reading: { inOwnerLibrary: book?.reading?.inOwnerLibrary ?? true },
+            });
+            showToast('Livre retiré de la vitrine ✓ Recharge la page.');
+            btn.closest('.admin-book-row')?.remove();
+          } catch (err) {
+            showToast('Erreur : ' + err.message, true);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

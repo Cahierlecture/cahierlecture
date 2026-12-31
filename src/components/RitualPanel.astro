@@ -1,0 +1,41 @@
+---
+import type { AuthorEntry, BookEntry, ReviewEntry } from '../utils/content';
+import { reviewTitle, reviewUrl } from '../utils/content';
+import { siteConfig } from '../site';
+import DemoNotice from './DemoNotice.astro';
+import SocialShare from './SocialShare.astro';
+import { editorialSocialPath } from '../utils/social-paths';
+
+interface Props {
+  reviews: ReviewEntry[];
+  booksById: Map<string, BookEntry>;
+  authorsById: Map<string, AuthorEntry>;
+}
+const { reviews, booksById, authorsById } = Astro.props;
+const ritual = siteConfig.editorial.ritual;
+---
+<section id="rituel" class="card stitched ritual-card" data-editorial-panel aria-labelledby="rituel-title">
+  <p class="eyebrow">{ritual.eyebrow}</p>
+  <h2 id="rituel-title" class="handwritten">{ritual.title}</h2>
+  <p class="ritual-schedule">{ritual.schedule}</p>
+  <p>{ritual.description}</p>
+  <DemoNotice compact />
+  {reviews.length > 0 ? (
+    <ol class="ritual-list">
+      {reviews.map((review) => {
+        const book = booksById.get(review.data.bookId);
+        const author = book ? authorsById.get(book.data.authorId) : undefined;
+        return (
+          <li>
+            <a href={reviewUrl(review.data.slug)}>{reviewTitle(review, book)}</a>
+            {book && <span> — {book.data.title}{author ? `, ${author.data.name}` : ''}</span>}
+          </li>
+        );
+      })}
+    </ol>
+  ) : <p>Aucun avis n’alimente encore cette trame de mini-bilan.</p>}
+  <div class="hero-actions">
+    <a class="button btn btn-ghost btn-sm" href="/bibliotheque/avis">Parcourir les chroniques →</a>
+    <SocialShare squareUrl={editorialSocialPath('rituel', 'square')} storyUrl={editorialSocialPath('rituel', 'story')} demo={!siteConfig.editorialValidated} />
+  </div>
+</section>
