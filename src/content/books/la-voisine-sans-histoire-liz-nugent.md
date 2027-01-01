@@ -24,8 +24,8 @@ autoEdited: false
 featured: false
 reading:
   inOwnerLibrary: true
-  progress: 51
-  currentPage: 160
+  progress: 57
+  currentPage: 64
   dateDebut: '2026-12-28'
 demo: false
 ---
