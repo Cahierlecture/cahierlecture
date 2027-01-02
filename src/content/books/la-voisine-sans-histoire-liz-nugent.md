@@ -18,15 +18,41 @@ summary: >-
   Mais les journalistes ne sont pas les seuls à l'observer : quand des missives
   signées par un mystérieux " S. " apparaissent dans sa boîte aux lettres, Sally
   ne peut plus échapper à son passé.
-status: reading
+status: read
 adaptation: false
 autoEdited: false
 featured: false
 reading:
   inOwnerLibrary: true
-  progress: 57
+  progress: 100
   currentPage: 64
+  myRating: 4
   dateDebut: '2026-12-28'
+  dateLecture: '2027-01-02'
+  emotions:
+    - surpris
+  rythme: moyen
+  ambianceLecture: soleil
+  boisson: cafe
+  triggers:
+    - "Violence"
+  univers:
+    - villages
+  structure:
+    - "Récit choral (multi-POV)"
+    - "Narration à la première personne"
+  themes: "Kidnapping, psychologie, reconstruction de soi"
+  ambianceRoman: sombre
+  pays: "Irlande, Nouvelle-Zélande"
+  periode: "Contemporaine"
+  nationalite: "Irlandaise"
+  difficulte: 2
+  violence: 3
+  rythmeRoman: "moderé"
+  subRatings:
+    rythme: 3
+    écriture: 4
+    personnages: 5
 demo: false
 ---
 
